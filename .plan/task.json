@@ -1599,9 +1599,10 @@
         "T1.35",
         "T1.39"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 30,
-      "flags": []
+      "flags": [],
+      "note": "gt generate web+mobile (mobile-nitro memakai katalog mobile); key baru disisipkan ke semua locale dengan format committed dipertahankan (209 insertions, 0 deletions); i18n:check hijau."
     },
     {
       "id": "T1.52",

@@ -966,6 +966,7 @@
       }
     ]
   ],
+  "53f9c8e2d790a3a5": "Work",
   "c06519791743846f": "Loading repositories…",
   "93d59b8f1587be26": "This project tracks no repositories",
   "327bba2f0381e93b": "Choose the repositories this thread works on.",
@@ -1036,6 +1037,10 @@
   "c378c8beacc25fb8": ["Could not configure environment relay access: ", ["detail"]],
   "69da2e5010a95425": "Agent work in progress",
   "9d9c18268cdf1faf": "Connecting",
+  "5c536dbc81084642": "Code project",
+  "1da9fa88986f7994": "A Git repository folder",
+  "07680421526c5825": "Work project",
+  "16dc955b8414f9ab": "A plain folder without Git",
   "ea5758af01cd62b9": "Start or reconnect an environment before adding a project.",
   "5fc39e81d8249875": "Environments",
   "feb51d2aa0bc4416": "New project",
