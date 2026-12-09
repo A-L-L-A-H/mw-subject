@@ -862,9 +862,10 @@
       "dependsOn": [
         "T1.14"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 20,
-      "flags": []
+      "flags": [],
+      "note": "Project schema punya kind optional; resolveClientWorkspaceStrategy memaksa root untuk work."
     },
     {
       "id": "T1.23",

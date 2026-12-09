@@ -1941,6 +1941,11 @@ const make = Effect.gen(function* () {
   const resolveClientWorkspaceStrategy: ThreadLaunchService["Service"]["resolveClientWorkspaceStrategy"] =
     Effect.fn("ThreadLaunchService.resolveClientWorkspaceStrategy")(function* (input) {
       const strategy = input.workspaceStrategy;
+      const project = yield* projects
+        .getById(input.projectId)
+        .pipe(Effect.orElseSucceed(() => Option.none()));
+      // A work project is a plain folder: it never has a worktree to check out.
+      if (Option.isSome(project) && project.value.kind === "work") return { type: "root" };
       if (strategy.type !== "worktree" || (strategy.repositories ?? []).length > 0) return strategy;
       if (!(yield* isNonGitProject(input.projectId))) return strategy;
       const taskPlan = yield* taskFolders
