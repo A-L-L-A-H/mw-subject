@@ -4,7 +4,7 @@ import {
   ModelSelection,
   type OrchestrationProjectShell,
   StoredProjectIcon,
-  type ProjectKind,
+  ProjectKind,
   ProjectId,
   ProjectScript,
   ProjectTrackedFolders,

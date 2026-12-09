@@ -7,7 +7,6 @@ import {
   EventId,
   IsoDateTime,
   NonNegativeInt,
-  ProjectKind,
   ProjectId,
   ProviderItemId,
   TrimmedNonEmptyString,
@@ -15,7 +14,7 @@ import {
 import { RepositoryIdentity, ThreadEnvMode } from "./environment.ts";
 import { ModelSelection } from "./modelSelection.ts";
 import type { OrchestrationV2StoredEvent } from "./orchestrationV2.ts";
-import { ProjectScript, ProjectTrackedFolders, StoredProjectIcon } from "./project.ts";
+import { ProjectKind, ProjectScript, ProjectTrackedFolders, StoredProjectIcon } from "./project.ts";
 
 export const OrchestrationClientOrigin = Schema.Struct({
   surface: Schema.optional(ClientSurface),
