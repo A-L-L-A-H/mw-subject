@@ -9,6 +9,7 @@ import {
   EnvironmentId,
   MAX_WEBHOOK_DELIVERY_AGE_MINUTES,
   type ProjectId,
+  type ProjectKind,
   ScheduledTaskId,
   type ScheduledTask,
   type ScheduledTaskSchedule,
@@ -131,6 +132,18 @@ export function validateScheduledTasksSearch(raw: Record<string, unknown>): {
 
 export type ScheduleMode = "fixed" | "once" | "interval" | "webhook";
 export type WorkspaceMode = "root" | "worktree" | "existing_worktree";
+
+/**
+ * Work projects are plain folders with no Git checkouts or worktrees, so a
+ * scheduled task there always runs in the project folder itself. The server
+ * falls back the same way for non-Git projects; this keeps the form honest.
+ */
+export function scheduledTaskWorkspaceMode(
+  mode: WorkspaceMode,
+  projectKind: ProjectKind | undefined,
+): WorkspaceMode {
+  return projectKind === "work" ? "root" : mode;
+}
 
 export interface DraftState {
   readonly editingId: string | null;

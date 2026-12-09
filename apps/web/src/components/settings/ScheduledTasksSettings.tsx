@@ -107,6 +107,7 @@ import {
   scheduleFromDraft,
   scheduleLabel,
   scheduledTaskDefaultModel,
+  scheduledTaskWorkspaceMode,
   weekdayShortLabel,
   taskToDraft,
   unbindDraftFromThread,
@@ -1538,8 +1539,13 @@ function ScheduledTaskEditorForm({
     : task;
   const selectedProjectId = draft.projectId || projects[0]?.id || "";
   const selectedProject = projects.find((project) => project.id === selectedProjectId);
+  const selectedProjectIsWork = selectedProject?.kind === "work";
+  const effectiveWorkspaceMode = scheduledTaskWorkspaceMode(
+    draft.workspaceMode,
+    selectedProject?.kind,
+  );
   const automaticBaseRef =
-    draft.workspaceMode === "worktree" && !trimAsciiWhitespace(draft.baseRef);
+    effectiveWorkspaceMode === "worktree" && !trimAsciiWhitespace(draft.baseRef);
   const automaticBaseRefs = usePaginatedBranches({
     environmentId,
     cwd: automaticBaseRef ? (selectedProject?.workspaceRoot ?? null) : null,
@@ -1652,14 +1658,14 @@ function ScheduledTaskEditorForm({
       );
       return;
     }
-    if (draft.workspaceMode === "existing_worktree" && !draft.existingWorktreePath.trim()) {
+    if (effectiveWorkspaceMode === "existing_worktree" && !draft.existingWorktreePath.trim()) {
       reportFailure(gt`Checkout path is required`, gt`Enter the path of the checkout to run in.`);
       return;
     }
     const workspaceStrategy: OrchestrationV2ThreadLaunchWorkspaceStrategy =
-      draft.workspaceMode === "root"
+      effectiveWorkspaceMode === "root"
         ? { type: "root" }
-        : draft.workspaceMode === "existing_worktree"
+        : effectiveWorkspaceMode === "existing_worktree"
           ? { type: "existing_worktree", worktreePath: draft.existingWorktreePath.trim() }
           : {
               type: "worktree",
@@ -1861,30 +1867,39 @@ function ScheduledTaskEditorForm({
 
             <Field label={gt`Workspace`} htmlFor="scheduled-task-workspace">
               <Select
-                value={draft.workspaceMode}
+                value={effectiveWorkspaceMode}
+                disabled={selectedProjectIsWork}
                 onValueChange={(value) =>
                   setDraft((current) => ({ ...current, workspaceMode: value as WorkspaceMode }))
                 }
               >
                 <SelectTrigger size="sm" id="scheduled-task-workspace">
-                  <SelectValue>{messages(WORKSPACE_MODE_LABELS[draft.workspaceMode])}</SelectValue>
+                  <SelectValue>
+                    {selectedProjectIsWork
+                      ? gt`Use the project folder`
+                      : messages(WORKSPACE_MODE_LABELS[effectiveWorkspaceMode])}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectPopup>
-                  <SelectItem value="worktree">
-                    <T>Create a new worktree</T>
-                  </SelectItem>
+                  {selectedProjectIsWork ? null : (
+                    <SelectItem value="worktree">
+                      <T>Create a new worktree</T>
+                    </SelectItem>
+                  )}
                   <SelectItem value="root">
-                    <T>Use the project checkout</T>
+                    {selectedProjectIsWork ? <T>Use the project folder</T> : <T>Use the project checkout</T>}
                   </SelectItem>
-                  <SelectItem value="existing_worktree">
-                    <T>Use a specific checkout</T>
-                  </SelectItem>
+                  {selectedProjectIsWork ? null : (
+                    <SelectItem value="existing_worktree">
+                      <T>Use a specific checkout</T>
+                    </SelectItem>
+                  )}
                 </SelectPopup>
               </Select>
             </Field>
           </div>
 
-          {draft.workspaceMode === "worktree" ? (
+          {effectiveWorkspaceMode === "worktree" ? (
             <Field label={gt`Base branch`} htmlFor="scheduled-task-base-ref">
               <WorktreeBaseBranchPicker
                 key={`${environmentId}:${selectedProjectId}`}
@@ -1901,7 +1916,7 @@ function ScheduledTaskEditorForm({
               />
             </Field>
           ) : null}
-          {draft.workspaceMode === "existing_worktree" ? (
+          {effectiveWorkspaceMode === "existing_worktree" ? (
             <Field label={gt`Checkout path`} htmlFor="scheduled-task-checkout">
               <Input
                 id="scheduled-task-checkout"

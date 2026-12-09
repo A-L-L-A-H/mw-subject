@@ -2113,9 +2113,10 @@
       "dependsOn": [
         "T1.55"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 60,
-      "flags": []
+      "flags": [],
+      "note": "UI scheduled tasks: untuk work project workspace mode dinormalisasi ke root (helper scheduledTaskWorkspaceMode di logic + test 2 kasus), opsi worktree/existing_worktree disembunyikan dan Select dinonaktifkan, submit selalu root; server sudah fallback worktree->root untuk non-git (ScheduledTaskService.resolveWorkspaceStrategy). Verifikasi: web typecheck bersih, logic+browser tests hijau, i18n hijau."
     },
     {
       "id": "T3.05",

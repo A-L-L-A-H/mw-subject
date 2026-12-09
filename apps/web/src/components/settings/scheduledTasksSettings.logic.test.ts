@@ -15,6 +15,7 @@ import { resolveSettingsScope, type SettingsScopeSearch } from "./settingsScope"
 import {
   matchesScheduledTaskScope,
   scheduleFromDraft,
+  scheduledTaskWorkspaceMode,
   taskToDraft,
 } from "./scheduledTasksSettings.logic";
 
@@ -214,5 +215,19 @@ describe("webhook scheduled tasks", () => {
         filters: [{ id: "f1", path: "body.action", op: "in", value: " , " }],
       }),
     ).toBeNull();
+  });
+});
+
+describe("scheduledTaskWorkspaceMode", () => {
+  it("forces root for work projects, whose folders have no Git checkouts", () => {
+    expect(scheduledTaskWorkspaceMode("worktree", "work")).toBe("root");
+    expect(scheduledTaskWorkspaceMode("existing_worktree", "work")).toBe("root");
+    expect(scheduledTaskWorkspaceMode("root", "work")).toBe("root");
+  });
+
+  it("keeps the chosen mode for code projects and unknown kinds", () => {
+    expect(scheduledTaskWorkspaceMode("worktree", "code")).toBe("worktree");
+    expect(scheduledTaskWorkspaceMode("existing_worktree", "code")).toBe("existing_worktree");
+    expect(scheduledTaskWorkspaceMode("worktree", undefined)).toBe("worktree");
   });
 });
