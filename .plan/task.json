@@ -528,7 +528,7 @@
       ],
       "verify": "test -f apps/server/src/persistence/Migrations/134_ProjectKind.ts && vp run --filter t3 typecheck",
       "dependsOn": [],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 20,
       "flags": []
     },
