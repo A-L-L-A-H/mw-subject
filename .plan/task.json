@@ -334,9 +334,10 @@
       ],
       "verify": "vp run --filter @t3tools/contracts typecheck",
       "dependsOn": [],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 10,
-      "flags": []
+      "flags": [],
+      "note": "ProjectKind = Schema.Literals(['code','work']) diekspor."
     },
     {
       "id": "T1.02",

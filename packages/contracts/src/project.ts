@@ -206,6 +206,10 @@ export const ProjectSnapshot = Schema.Struct({
 });
 export type ProjectSnapshot = typeof ProjectSnapshot.Type;
 
+// Work projects are plain folders for non-coding work; code projects keep the existing Git behavior.
+export const ProjectKind = Schema.Literals(["code", "work"]);
+export type ProjectKind = typeof ProjectKind.Type;
+
 export const ProjectCreatePayload = Schema.Struct({
   title: TrimmedNonEmptyString,
   workspaceRoot: TrimmedNonEmptyString,
