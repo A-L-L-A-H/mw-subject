@@ -1728,11 +1728,12 @@
       "dependsOn": [
         "T1.55"
       ],
-      "status": "pending",
+      "status": "blocked",
       "estimateMin": 90,
       "flags": [
         "runtime"
-      ]
+      ],
+      "note": "Runtime tidak tersedia di lingkungan ini: tidak ada dev server (:3000/:5173 kosong), tidak ada CLI claude/codex (hanya opencode), dan ~/.t3/userdata adalah instalasi live yang tidak boleh dipakai server dev. Pengganti otomatis: typecheck 54 paket + 355 test lolos di check:changed, browser test BranchToolbar work project lolos."
     },
     {
       "id": "T1.57",
@@ -1752,11 +1753,12 @@
       "dependsOn": [
         "T1.55"
       ],
-      "status": "pending",
+      "status": "blocked",
       "estimateMin": 60,
       "flags": [
         "runtime"
-      ]
+      ],
+      "note": "Runtime tidak tersedia: tidak ada simulator/device untuk test-t3-mobile di lingkungan ini. Pengganti otomatis: typecheck mobile RN + mobile-nitro hijau; gating work diverifikasi via context/flow code (isWorkDraft) dan test suite check:changed."
     },
     {
       "id": "T2.01",
