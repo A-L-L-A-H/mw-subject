@@ -82,6 +82,7 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
+import { isWorkProject } from "@t3tools/client-runtime/state/projects";
 import { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { type VcsRef } from "@t3tools/client-runtime/state/vcs";
 import {
@@ -191,6 +192,8 @@ type NewTaskFlowContextValue = {
   /** The machines the selected project's environment links to, whose threads it can read. */
   readonly linkedEnvironments: ReadonlyMap<EnvironmentId, string>;
   readonly isScratchDraft: boolean;
+  /** The selected project is a work project (plain folder, no Git). */
+  readonly isWorkDraft: boolean;
   readonly modelOptions: ReadonlyArray<ModelOption>;
   readonly selectedModel: ModelSelection | null;
   readonly selectedModelOption: ModelOption | null;
@@ -374,6 +377,8 @@ export function NewTaskFlowProvider(
   const modelSelectionNow = useNowMinuteMs();
   const projectDefaults = useNewTaskProjectDefaults(selectedProject);
   const isScratchDraft = projectDefaults.isScratch;
+  // Work projects are plain folders without Git: no branch/worktree choices, like a non-Git folder.
+  const isWorkDraft = selectedProject !== null && !isScratchDraft && isWorkProject(selectedProject);
   const serverConfigs = useServerConfigs();
   const { connectedEnvironments } = useRemoteConnectionStatus();
   // A bound draft keeps its content while it waits for its project to be picked again.
@@ -392,32 +397,38 @@ export function NewTaskFlowProvider(
   const prompt = selectedProjectDraft.text;
   const attachments = selectedProjectDraft.attachments;
   const projectGitStatus = useEnvironmentQuery(
-    props.active !== false && selectedProject !== null && selectedProject.workspaceRoot !== ""
+    props.active !== false &&
+      !isWorkDraft &&
+      selectedProject !== null &&
+      selectedProject.workspaceRoot !== ""
       ? vcsEnvironment.status({
           environmentId: selectedProject.environmentId,
           input: { cwd: selectedProject.workspaceRoot },
         })
       : null,
   );
-  const currentCheckoutBranchName = projectGitStatus.data?.refName ?? null;
+  const currentCheckoutBranchName = isWorkDraft ? null : (projectGitStatus.data?.refName ?? null);
   // The unfiltered ref list also provides repository capability while offline.
   const projectBranches = useBranches({
-    environmentId: selectedProject?.environmentId ?? null,
-    cwd: selectedProject?.workspaceRoot || null,
+    environmentId: isWorkDraft ? null : (selectedProject?.environmentId ?? null),
+    cwd: isWorkDraft ? null : (selectedProject?.workspaceRoot || null),
   });
-  const knownIsGitRepo = projectGitStatus.data?.isRepo ?? projectBranches.data?.isRepo ?? null;
+  const knownIsGitRepo = isWorkDraft
+    ? false
+    : (projectGitStatus.data?.isRepo ?? projectBranches.data?.isRepo ?? null);
   const isGitRepo = knownIsGitRepo ?? true;
   const {
     choices: worktreeRepositoryChoices,
-    tracksGitRepositories,
+    tracksGitRepositories: trackedGitRepositories,
     refresh: refreshWorktreeRepositoryChoices,
-  } = useWorktreeRepositoryChoices(props.active === false ? null : selectedProject);
+  } = useWorktreeRepositoryChoices(props.active === false || isWorkDraft ? null : selectedProject);
+  const tracksGitRepositories = isWorkDraft ? false : trackedGitRepositories;
   const projectSettings = projectDefaults.projectSettings;
-  const canChooseWorkspace = !isScratchDraft;
+  const canChooseWorkspace = !isScratchDraft && !isWorkDraft;
   const defaultWorkspaceMode: WorkspaceMode = projectDefaults.defaultWorkspaceMode;
   const branchState = usePaginatedBranches({
-    environmentId: selectedProject?.environmentId ?? null,
-    cwd: selectedProject?.workspaceRoot || null,
+    environmentId: isWorkDraft ? null : (selectedProject?.environmentId ?? null),
+    cwd: isWorkDraft ? null : (selectedProject?.workspaceRoot || null),
   });
   const branchesLoading = branchState.isPending && branchState.data === null;
   const allBranchRefs = branchState.refs;
@@ -989,6 +1000,7 @@ export function NewTaskFlowProvider(
     selectedProject,
     linkedEnvironments,
     isScratchDraft,
+    isWorkDraft,
     modelOptions,
     selectedModel,
     selectedModelOption,

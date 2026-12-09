@@ -1521,9 +1521,10 @@
       "dependsOn": [
         "T1.26"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 40,
-      "flags": []
+      "flags": [],
+      "note": "Mobile RN new-task flow: isWorkDraft memaksa non-git (status/branches tidak di-fetch, knownIsGitRepo=false, tracks=false, canChooseWorkspace=false) sehingga kontrol worktree/branch hilang seperti folder non-git."
     },
     {
       "id": "T1.49",
