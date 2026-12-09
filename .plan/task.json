@@ -1832,9 +1832,10 @@
       "dependsOn": [
         "T2.02"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 90,
-      "flags": []
+      "flags": [],
+      "note": "DocumentEditor: baca via readFile, simpan via writeFile; sebelum simpan re-read — bila file berubah di disk sejak dibuka, tampilkan konten disk + konfirmasi Overwrite. Panel bisa buat dokumen baru (slug -> docs/<name>.md) dan me-reload list setelah simpan."
     },
     {
       "id": "T2.04",
