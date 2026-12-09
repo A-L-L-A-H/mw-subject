@@ -1,3 +1,4 @@
+import type { ProjectKind } from "@t3tools/contracts";
 import {
   isExplicitRelativePath,
   isUncPath,
@@ -151,6 +152,10 @@ export function findProjectByPath<T extends { workspaceRoot?: string; cwd?: stri
     const cwd = project.workspaceRoot ?? project.cwd;
     return cwd ? normalizeProjectPathForComparison(cwd) === normalizedCandidate : false;
   });
+}
+
+export function isWorkProject(project: { readonly kind?: ProjectKind }): boolean {
+  return project.kind === "work";
 }
 
 export function isScratchProject(
