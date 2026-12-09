@@ -1986,9 +1986,10 @@
       "dependsOn": [
         "T2.03"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 45,
-      "flags": []
+      "flags": [],
+      "note": "Browser test DocumentEditor (fake store di level atom readFile/writeFile): edit->Save menulis file; file berubah di disk -> alert konfirmasi + Overwrite baru menulis. 2 test lolos."
     },
     {
       "id": "T2.10",
