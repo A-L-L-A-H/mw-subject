@@ -627,6 +627,7 @@ function OpenCommandPaletteDialog(props: {
     readonly environmentId: EnvironmentId;
     readonly sourcesEnvironmentId: EnvironmentId | null;
   } | null>(null);
+  const [newProjectKind, setNewProjectKind] = useState<"code" | "work">("code");
   const [newProjectPublishes, setNewProjectPublishes] = useState(false);
   const [newProjectPublishKind, setNewProjectPublishKind] =
     useState<SourceControlProviderKind | null>(null);
@@ -1249,10 +1250,12 @@ function OpenCommandPaletteDialog(props: {
   const startNewProject = (
     environmentId: EnvironmentId,
     sourcesEnvironmentId: EnvironmentId | null,
+    kind: "code" | "work" = "code",
   ): void => {
     setAddProjectEnvironmentId(environmentId);
     setAddProjectCloneFlow(null);
     setNewProjectFlow({ environmentId, sourcesEnvironmentId });
+    setNewProjectKind(kind);
     setNewProjectPublishes(false);
     setNewProjectPublishKind(null);
     pushPaletteView({
@@ -1296,6 +1299,18 @@ function OpenCommandPaletteDialog(props: {
         keepOpen: true,
         run: async () => {
           startNewProject(environmentId, environmentId);
+        },
+      });
+      sourceItems.splice(1, 0, {
+        kind: "action",
+        value: `action:add-project:${environmentId}:new-work`,
+        searchTerms: ["new project", "work", "documents", "research", "notes"],
+        title: gt`Work project`,
+        description: gt`Start a plain folder for documents and research`,
+        icon: <FolderIcon className={ITEM_ICON_CLASS} />,
+        keepOpen: true,
+        run: async () => {
+          startNewProject(environmentId, environmentId, "work");
         },
       });
     }
@@ -2476,7 +2491,13 @@ function OpenCommandPaletteDialog(props: {
         {
           environmentId: newProjectFlow.environmentId,
           name: newProjectName,
-          publishTo: newProjectPublishes ? newProjectPublishTarget : null,
+          kind: newProjectKind,
+          publishTo:
+            newProjectKind === "work"
+              ? null
+              : newProjectPublishes
+                ? newProjectPublishTarget
+                : null,
         },
         (projectRef, project) => openSyncedProject(projectRef, project, projectOpen),
       ),
@@ -2858,14 +2879,43 @@ function OpenCommandPaletteDialog(props: {
             },
           ],
         };
-  const newProjectOptionGroups: CommandPaletteView["groups"] =
-    newProjectPublishTarget === null || newProjectPathPreview === null
-      ? []
-      : [
-          {
-            value: "new-project-options",
-            label: gt`Options`,
-            items: [
+  const newProjectOptionGroups: CommandPaletteView["groups"] = [
+    {
+      value: "new-project-options",
+      label: gt`Options`,
+      items: [
+        {
+          kind: "action",
+          value: "new-project-kind:code",
+          searchTerms: ["code", "repository", "git"],
+          title: gt`Code project`,
+          description: gt`A Git repository for code`,
+          icon: <FolderGit2Icon className={ITEM_ICON_CLASS} />,
+          ...(isCreatingNewProject ? { disabled: true } : {}),
+          keepOpen: true,
+          checked: newProjectKind === "code",
+          run: async () => {
+            setNewProjectKind("code");
+          },
+        },
+        {
+          kind: "action",
+          value: "new-project-kind:work",
+          searchTerms: ["work", "documents", "research", "notes"],
+          title: gt`Work project`,
+          description: gt`A plain folder for documents and research`,
+          icon: <FolderIcon className={ITEM_ICON_CLASS} />,
+          ...(isCreatingNewProject ? { disabled: true } : {}),
+          keepOpen: true,
+          checked: newProjectKind === "work",
+          run: async () => {
+            setNewProjectKind("work");
+          },
+        },
+        ...(newProjectKind === "code" &&
+        newProjectPublishTarget !== null &&
+        newProjectPathPreview !== null
+          ? [
               {
                 kind: "action",
                 value: newProjectPublishToggleValue,
@@ -2902,9 +2952,11 @@ function OpenCommandPaletteDialog(props: {
                   setNewProjectPublishes((publishes) => !publishes);
                 },
               },
-            ],
-          },
-        ];
+            ]
+          : []),
+      ],
+    },
+  ];
 
   let displayedGroups: CommandPaletteView["groups"] = filteredGroups;
   if (newProjectFlow !== null) {

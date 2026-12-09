@@ -8,7 +8,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId, ScopedProjectRef } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectKind, ScopedProjectRef } from "@t3tools/contracts";
 import { msg } from "gt-react";
 
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
@@ -74,13 +74,14 @@ export function useNewProject() {
     input: {
       readonly environmentId: EnvironmentId;
       readonly name: string;
+      readonly kind?: ProjectKind;
       readonly publishTo: NewProjectPublishTarget | null;
     },
     openProject: (projectRef: ScopedProjectRef, project: EnvironmentProject) => Promise<void>,
   ): Promise<boolean> => {
     const result = await createNew({
       environmentId: input.environmentId,
-      input: { name: input.name },
+      input: { name: input.name, ...(input.kind === "work" ? { kind: input.kind } : {}) },
     });
     if (result._tag === "Failure") {
       if (!isAtomCommandInterrupted(result)) {
