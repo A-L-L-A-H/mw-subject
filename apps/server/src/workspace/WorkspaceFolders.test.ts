@@ -33,6 +33,7 @@ const layerFor = (project?: {
             : Effect.succeedSome({
                 projectId,
                 title: "Project",
+                kind: "code",
                 hasCustomTitle: false,
                 defaultModelSelection: null,
                 defaultThreadEnvMode: null,

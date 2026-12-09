@@ -119,6 +119,7 @@ const layerWithPolicy = (
             projectId,
             title: "Project",
             workspaceRoot: "/project-root",
+            kind: "code",
             defaultModelSelection: null,
             defaultThreadEnvMode: null,
             hasCustomTitle: false,

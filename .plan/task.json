@@ -1883,9 +1883,10 @@
       ],
       "verify": "vp run --filter t3 typecheck",
       "dependsOn": [],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 30,
-      "flags": []
+      "flags": [],
+      "note": "Migration 135_WorkArtifactSnapshots terdaftar di Migrations.ts (head manifest); tabel work_artifact_snapshots(id, project_id FK, thread_id, path, content, created_at) + 2 index. Sekalian perbaiki error typecheck fixture ProjectRow lama (kind) yang tersembunyi oleh cache tsrs + exactOptional di ws.ts projectsCreateNew."
     },
     {
       "id": "T2.06",

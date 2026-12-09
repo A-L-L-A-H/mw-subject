@@ -89,6 +89,7 @@ export const layerTaskFoldersWithGit = (
     createdAt: "2026-06-21T00:00:00.000Z",
     updatedAt: "2026-06-21T00:00:00.000Z",
     deletedAt: null,
+    kind: "code" as const,
     workspaceRoot: state.workspaceRoot,
     trackedFolders: state.trackedFolders,
   });

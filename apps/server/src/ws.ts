@@ -3914,7 +3914,10 @@ export const layerWsRpc = (
           ),
         [WS_METHODS.projectsCreateNew]: (input) =>
           managedFolders
-            .createNamedProject(input)
+            .createNamedProject({
+              name: input.name,
+              ...(input.kind === undefined ? {} : { kind: input.kind }),
+            })
             .pipe(
               Effect.mapError(
                 (cause) => new OrchestrationDispatchCommandError({ message: cause.message, cause }),
