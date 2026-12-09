@@ -1910,9 +1910,10 @@
       "dependsOn": [
         "T2.05"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 90,
-      "flags": []
+      "flags": [],
+      "note": "WorkArtifactSnapshotService (capture/listByPath/getContent, prune 50/project dalam transaksi); hook setelah turn lewat RunFinalizationObserver.refreshAfterTurn({projectId,threadId}) di RunExecutionService — fire-and-forget via FiberSet, error hanya logWarning. server.ts menyediakan layer."
     },
     {
       "id": "T2.07",

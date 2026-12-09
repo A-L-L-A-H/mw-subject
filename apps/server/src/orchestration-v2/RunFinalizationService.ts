@@ -1,5 +1,6 @@
 import { CheckpointScopeId, ProjectId, RunId, ThreadId } from "@t3tools/contracts";
 import * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FiberMap from "effect/FiberMap";
 import * as FiberSet from "effect/FiberSet";
@@ -14,6 +15,7 @@ import * as VcsStatusBroadcaster from "../vcs/VcsStatusBroadcaster.ts";
 import * as WorkspaceEntries from "../workspace/WorkspaceEntries.ts";
 import * as CheckpointCapture from "./CheckpointCaptureService.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
+import * as WorkArtifactSnapshots from "./WorkArtifactSnapshotService.ts";
 
 const REPOSITORY_REFRESH_CONCURRENCY = 4;
 
@@ -34,7 +36,10 @@ export class RunFinalizationRefreshError extends Schema.TaggedError<RunFinalizat
 ) {}
 
 export class RunFinalizationObserver extends Context.Reference<{
-  readonly refreshAfterTurn: (projectId: ProjectId) => Effect.Effect<void>;
+  readonly refreshAfterTurn: (input: {
+    readonly projectId: ProjectId;
+    readonly threadId: ThreadId;
+  }) => Effect.Effect<void>;
   readonly refresh: (input: {
     readonly cwd: string;
     readonly threadId: ThreadId;
@@ -122,6 +127,32 @@ export const layerObserver = Layer.effect(
     const pullRequestLookups = yield* FiberMap.make<string>();
     const repositoryRefreshes = yield* FiberMap.make<ThreadId>();
     const identityRefreshes = yield* FiberMap.make<ProjectId>();
+    const snapshots = yield* WorkArtifactSnapshots.WorkArtifactSnapshotService;
+    const snapshotCaptures = yield* FiberSet.make<void>();
+    // Work documents are snapshotted after each turn so an earlier version can be restored.
+    // The next turn must not wait for the file reads and writes.
+    const captureWorkSnapshots = Effect.fn("RunFinalizationService.captureWorkSnapshots")(
+      function* (input: { readonly projectId: ProjectId; readonly threadId: ThreadId }) {
+        const project = yield* projects.getById(input.projectId);
+        if (Option.isNone(project) || project.value.kind !== "work") return;
+        yield* snapshots.capture({
+          projectId: input.projectId,
+          threadId: input.threadId,
+          workspaceRoot: project.value.workspaceRoot,
+          createdAt: DateTime.formatIso(yield* DateTime.now),
+        });
+      },
+      (effect, input) =>
+        effect.pipe(
+          Effect.catch((error) =>
+            Effect.logWarning("failed to snapshot work documents after run completion", {
+              projectId: input.projectId,
+              threadId: input.threadId,
+              detail: error instanceof Error ? error.message : String(error),
+            }),
+          ),
+        ),
+    );
     // A turn can add the first remote (`git remote add`, `gh repo create --push`), which the
     // enrichment and resolver caches would otherwise keep reporting as missing for a minute.
     const refreshMissingRepositoryIdentity = Effect.fn(
@@ -145,7 +176,10 @@ export const layerObserver = Layer.effect(
         ),
     );
     return {
-      refreshAfterTurn: pullRequests.refreshAfterTurn,
+      refreshAfterTurn: Effect.fn("RunFinalizationService.refreshAfterTurn")(function* (input) {
+        yield* pullRequests.refreshAfterTurn(input.projectId, {});
+        yield* captureWorkSnapshots(input).pipe(FiberSet.run(snapshotCaptures));
+      }),
       // A project can track dozens of repositories, so the next turn must not wait for them all.
       // A newer turn's refresh replaces a running one.
       refreshRepositories: Effect.fn("RunFinalizationService.refreshRepositories")(function* ({
