@@ -17,6 +17,7 @@ const row = (overrides: Partial<ProjectRow> = {}): ProjectRow => ({
   projectId,
   title: "Scripts",
   workspaceRoot: "/tmp/scripts",
+  kind: "code",
   defaultModelSelection: null,
   defaultThreadEnvMode: null,
   hasCustomTitle: false,
@@ -52,6 +53,37 @@ const failureOf = (result: ReturnType<typeof plan>) => {
 };
 
 describe("planProjectCommand", () => {
+  it("carries project kind on create and defaults to code", () => {
+    const create = (kind?: "code" | "work") =>
+      payloadOf(
+        plan({
+          type: "project.create",
+          commandId: CommandId.make("cmd-create"),
+          projectId,
+          title: "Work",
+          workspaceRoot: "/tmp/work",
+          ...(kind === undefined ? {} : { kind }),
+        }),
+      );
+    assert.strictEqual(create("work").kind, "work");
+    assert.strictEqual(create().kind, "code");
+  });
+
+  it("rejects changing project kind but accepts an unchanged value", () => {
+    const update = (kind: "code" | "work") =>
+      plan(
+        {
+          type: "project.meta.update",
+          commandId: CommandId.make("cmd-kind"),
+          projectId,
+          kind,
+        },
+        { project: row({ kind: "code" }) },
+      );
+    assert.isTrue(Result.isFailure(update("work")));
+    assert.isTrue(Result.isSuccess(update("code")));
+  });
+
   it("keeps the first pin and archive time, and clears both on undo", () => {
     const earlier = "2025-12-01T00:00:00.000Z";
     const update = (project: ProjectRow, change: { pinned?: boolean; archived?: boolean }) =>

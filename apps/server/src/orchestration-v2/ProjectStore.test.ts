@@ -105,5 +105,45 @@ it.layer(ProjectStore.layer.pipe(Layer.provideMerge(SqlitePersistence.layerMemor
           assert.strictEqual(yield* owner("C:\\Work\\Repo"), "case-drive");
         }),
     );
+
+    it.effect("persists project kind and defaults older rows to code", () =>
+      Effect.gen(function* () {
+        const projects = yield* ProjectStore.ProjectStoreV2;
+        const at = "2026-03-24T00:00:00.000Z";
+        const create = (id: string, kind?: "code" | "work") =>
+          projects.apply({
+            sequence: 1,
+            eventId: EventId.make(`event-kind-${id}`),
+            aggregateKind: "project",
+            aggregateId: ProjectId.make(id),
+            occurredAt: at,
+            commandId: null,
+            causationEventId: null,
+            correlationId: null,
+            metadata: {},
+            type: "project.created",
+            payload: {
+              projectId: ProjectId.make(id),
+              title: id,
+              workspaceRoot: `/tmp/${id}`,
+              ...(kind === undefined ? {} : { kind }),
+              defaultModelSelection: null,
+              scripts: [],
+              createdAt: at,
+              updatedAt: at,
+            },
+          });
+        yield* create("kind-work", "work");
+        yield* create("kind-default");
+        const work = Option.getOrNull(yield* projects.get(ProjectId.make("kind-work")));
+        const legacy = Option.getOrNull(yield* projects.get(ProjectId.make("kind-default")));
+        assert.strictEqual(work?.kind, "work");
+        assert.strictEqual(legacy?.kind, "code");
+        const shell = Option.getOrNull(
+          yield* projects.getShell(ProjectId.make("kind-work")),
+        );
+        assert.strictEqual(shell?.kind, "work");
+      }),
+    );
   },
 );
