@@ -158,6 +158,7 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
   // Also while the first read is in flight: its answer may predate the repository.
   const awaitsRepositoryChoice =
     !isScratchDraft &&
+    !context.isWorkDraft &&
     (project?.trackedFolders?.length ?? 0) > 0 &&
     (context.repositoryChoices === null || context.repositoryChoices.length === 0);
   const offersNoRepositoryChoice =
@@ -242,7 +243,13 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
     if (submitting) return m(msg("Starting the thread…"));
     if (cloning) return m(msg("Wait for the project clone to finish."));
     const ready = environmentId !== null && readEnvironmentReady(environmentId);
-    if (ready && branchesResult._tag === "Initial" && project !== null && !isScratchDraft)
+    if (
+      ready &&
+      branchesResult._tag === "Initial" &&
+      project !== null &&
+      !isScratchDraft &&
+      !context.isWorkDraft
+    )
       return m(msg("Still reading the project's branches."));
     setSubmitting(true);
     const result = await startNewChat({
@@ -251,7 +258,12 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
       attachments,
       mentions,
       currentBranch,
-      isGitRepo: isScratchDraft ? false : branchList === null && !ready ? null : isGitRepo,
+      isGitRepo:
+        isScratchDraft || context.isWorkDraft
+          ? false
+          : branchList === null && !ready
+            ? null
+            : isGitRepo,
       tracksGitRepositories: context.tracksGitRepositories,
     });
     setSubmitting(false);
@@ -315,7 +327,7 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
             ? m(msg`From ${{ branchName: shownBranch }} (remote)`)
             : m(msg`From ${{ branchName: shownBranch }}`);
   // Unread refs count as a repository, like apps/mobile, so the controls do not flash disabled.
-  const gitRepo = branchList === null ? !isScratchDraft : isGitRepo;
+  const gitRepo = context.isWorkDraft ? false : branchList === null ? !isScratchDraft : isGitRepo;
 
   const environmentControl = (
     <Pressable

@@ -237,6 +237,17 @@ function BranchPicker(props: { readonly draft: NewChatDraft }) {
   };
 
   const branches = pages.branches;
+  // Work projects have no branches; the compose screen never navigates here for them.
+  if (context.isWorkDraft) {
+    return (
+      <View layout={{ flex: 1 }} style={{ background: theme.screen }}>
+        <NavigationBar title={{ text: m(msg("Branch")) }} />
+        <ScrollPage paddingTop={16} paddingBottom={24}>
+          <ListMessage icon="arrow.triangle.branch" title={m(msg("No branches available"))} />
+        </ScrollPage>
+      </View>
+    );
+  }
   return (
     <View layout={{ flex: 1 }} style={{ background: theme.screen }}>
       <NavigationBar

@@ -16,9 +16,11 @@ import { useNewChatContext } from "./newChatContext.ts";
 function RepositoriesChecklist(props: { readonly draft: NewChatDraft }) {
   const theme = useTheme();
   const m = useMessages();
-  const { repositoryChoices: choices, repositorySelection: selection } = useNewChatContext(
-    props.draft,
-  );
+  const {
+    repositoryChoices: choices,
+    repositorySelection: selection,
+    isWorkDraft,
+  } = useNewChatContext(props.draft);
   const selected = new Set(selection.selected);
   const toggle = (path: string) => {
     if (choices === null) return;
@@ -33,7 +35,9 @@ function RepositoriesChecklist(props: { readonly draft: NewChatDraft }) {
   return (
     <View layout={{ flex: 1 }} style={{ background: theme.screen }}>
       <NavigationBar title={{ text: m(msg("Repositories")) }} />
-      {choices === null || choices.length === 0 ? (
+      {isWorkDraft ? (
+        <ListMessage icon="folder" title={m(msg("This project tracks no repositories"))} />
+      ) : choices === null || choices.length === 0 ? (
         <ListMessage
           icon="folder"
           title={

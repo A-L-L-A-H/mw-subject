@@ -1419,9 +1419,10 @@
       "dependsOn": [
         "T1.43"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 30,
-      "flags": []
+      "flags": [],
+      "note": "newChatContext: isWorkDraft memaksa non-git (tanpa fetch refs, canWorktree=false, workspaceMode local); NewChatScreen tidak membuka picker branch/repo dan tidak memblokir send untuk work; guard defensif di kedua layar."
     },
     {
       "id": "T1.45",
