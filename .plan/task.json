@@ -1702,9 +1702,10 @@
         "T1.52",
         "T1.54"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 60,
-      "flags": []
+      "flags": [],
+      "note": "check:changed origin/main: typecheck 54 paket + graphql + i18n + react-compiler PASS; 2 kegagalan nyata diperbaiki (yieldable error ThreadLaunchService, budget MCP +96B). Tersisa gagal lingkungan: format/lint/knip SIGILL (biner native di CPU QEMU ini) dan 1 suite mobile node:sea yang juga gagal pada versi origin/main."
     },
     {
       "id": "T1.56",
