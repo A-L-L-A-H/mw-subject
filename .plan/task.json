@@ -807,9 +807,10 @@
         "T1.04",
         "T1.19"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 10,
-      "flags": []
+      "flags": [],
+      "note": "Handler projectsCreateNew (ws.ts:3914) meneruskan input utuh; kind otomatis sampai ke createNamedProject lewat ProjectCreateNewInput (T1.04). Tidak ada perubahan kode tambahan."
     },
     {
       "id": "T1.21",
