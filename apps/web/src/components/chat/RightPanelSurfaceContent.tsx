@@ -5,6 +5,7 @@ import type {
   IssueTrackerKind,
   PreviewAnnotationPayload,
   ProjectId,
+  ProjectKind,
   ProjectScript,
   ResolvedKeybindingsConfig,
   ScopedThreadRef,
@@ -47,6 +48,11 @@ const DevicePanel = lazy(() =>
   import("../device/DevicePanel").then((module) => ({ default: module.DevicePanel })),
 );
 const FilePreviewPanel = lazy(() => import("../files/FilePreviewPanel"));
+const WorkspaceFilesPanel = lazy(() =>
+  import("../work/WorkspaceFilesPanel").then((module) => ({
+    default: module.WorkspaceFilesPanel,
+  })),
+);
 const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequestDetailPanel));
 const IssueDetailPanel = lazy(() => trackRequiredChunkLoad(loadIssueDetailPanel));
 const ThreadPullRequestsPanel = lazy(() => trackRequiredChunkLoad(loadThreadPullRequestsPanel));
@@ -69,6 +75,8 @@ interface RightPanelPullRequestProps {
 interface RightPanelFileProps {
   readonly onAttachFile?: ((readFile: () => Promise<File>) => Promise<void>) | undefined;
   readonly projectId?: ProjectId | undefined;
+  /** Work projects render the plain-folder files panel instead of the diff surface. */
+  readonly projectKind?: ProjectKind | undefined;
   readonly projectName: string | null;
   readonly workspaceRoot: string | undefined;
   readonly availableEditors: ReadonlyArray<EditorId>;
@@ -310,6 +318,13 @@ export function RightPanelSurfaceContent(props: {
     case "files":
     case "file": {
       const files = props.files;
+      if (surface.kind === "files" && files.projectKind === "work" && files.workspaceRoot) {
+        return (
+          <Suspense fallback={null}>
+            <WorkspaceFilesPanel environmentId={props.environmentId} cwd={files.workspaceRoot} />
+          </Suspense>
+        );
+      }
       const attachment = surface.kind === "file" ? surface.attachment : undefined;
       if (!attachment && (files.projectName === null || !files.workspaceRoot)) return null;
       return (
