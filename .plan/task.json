@@ -1444,9 +1444,10 @@
       "dependsOn": [
         "T1.43"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 25,
-      "flags": []
+      "flags": [],
+      "note": "Draft work di mobile-nitro: workspaceControls (Current checkout/label branch) disembunyikan, gitMenu header null; WorkspaceIcon tak pernah badge karena workspaceMode dipaksa local untuk work."
     },
     {
       "id": "T1.46",
