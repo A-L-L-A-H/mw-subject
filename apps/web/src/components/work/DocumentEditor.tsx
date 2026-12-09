@@ -8,6 +8,7 @@ import { m } from "~/i18n/messages";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { projectEnvironment } from "~/state/projects";
 import { Button } from "../ui/button";
+import { DocumentHistory } from "./DocumentHistory";
 import { parseTasks, setTaskDone } from "./tasks.md";
 
 /**
@@ -27,6 +28,7 @@ export function DocumentEditor(props: {
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const baseline = useRef("");
   const loadSerial = useRef(0);
 
@@ -54,7 +56,7 @@ export function DocumentEditor(props: {
       setDraft(result.value.contents);
       setContents(result.value.contents);
     })();
-  }, [props.cwd, props.environmentId, props.path]);
+  }, [props.cwd, props.environmentId, props.path, reloadKey]);
 
   const isDirty = contents !== null && draft !== baseline.current;
 
@@ -169,6 +171,14 @@ export function DocumentEditor(props: {
           />
         </>
       )}
+      {contents !== null ? (
+        <DocumentHistory
+          environmentId={props.environmentId}
+          cwd={props.cwd}
+          path={props.path}
+          onRestored={() => setReloadKey((key) => key + 1)}
+        />
+      ) : null}
       {conflict !== null ? (
         <div role="alertdialog" aria-label={m(msg("This document changed on disk"))} className="space-y-2 border-t border-border px-3 py-2">
           <p className="text-xs text-destructive">

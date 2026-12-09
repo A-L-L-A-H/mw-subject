@@ -574,6 +574,67 @@ export const ProjectWriteFileResult = Schema.Struct({
 });
 export type ProjectWriteFileResult = typeof ProjectWriteFileResult.Type;
 
+export const WorkArtifactSnapshot = Schema.Struct({
+  id: Schema.NonEmptyString,
+  projectId: ProjectId,
+  threadId: ThreadId,
+  path: Schema.NonEmptyString,
+  createdAt: Schema.String,
+});
+export type WorkArtifactSnapshot = typeof WorkArtifactSnapshot.Type;
+
+export const ProjectListWorkArtifactSnapshotsInput = Schema.Struct({
+  cwd: TrimmedNonEmptyString,
+  path: Schema.NonEmptyString.check(Schema.isMaxLength(PROJECT_FILE_PATH_MAX_LENGTH)),
+  limit: Schema.optional(PositiveInt.check(Schema.isLessThanOrEqualTo(200))),
+});
+export type ProjectListWorkArtifactSnapshotsInput =
+  typeof ProjectListWorkArtifactSnapshotsInput.Type;
+
+export const ProjectListWorkArtifactSnapshotsResult = Schema.Struct({
+  snapshots: Schema.Array(WorkArtifactSnapshot),
+});
+export type ProjectListWorkArtifactSnapshotsResult =
+  typeof ProjectListWorkArtifactSnapshotsResult.Type;
+
+export const ProjectGetWorkArtifactSnapshotInput = Schema.Struct({
+  snapshotId: Schema.NonEmptyString,
+});
+export type ProjectGetWorkArtifactSnapshotInput = typeof ProjectGetWorkArtifactSnapshotInput.Type;
+
+export const ProjectGetWorkArtifactSnapshotResult = Schema.Struct({
+  snapshotId: Schema.NonEmptyString,
+  contents: Schema.NullOr(Schema.String),
+});
+export type ProjectGetWorkArtifactSnapshotResult = typeof ProjectGetWorkArtifactSnapshotResult.Type;
+
+export class WorkArtifactSnapshotError extends Schema.TaggedError<WorkArtifactSnapshotError>()(
+  "WorkArtifactSnapshotError",
+  {
+    cwd: Schema.optional(TrimmedNonEmptyString),
+    path: Schema.optional(Schema.NonEmptyString),
+    snapshotId: Schema.optional(Schema.NonEmptyString),
+    message: TrimmedNonEmptyString,
+    cause: Schema.optional(Schema.Defect()),
+  },
+) {
+  // @effect-diagnostics-next-line overriddenSchemaConstructor:off
+  constructor(
+    props: {
+      readonly cwd?: string;
+      readonly path?: string;
+      readonly snapshotId?: string;
+      readonly message?: string;
+      readonly cause?: unknown;
+    } = {},
+  ) {
+    super({
+      ...props,
+      message: props.message ?? "Failed to read work document snapshots.",
+    } as any);
+  }
+}
+
 export const ProjectEnsureScratchResult = Schema.Struct({
   projectId: ProjectId,
 });

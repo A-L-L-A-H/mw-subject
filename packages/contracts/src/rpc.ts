@@ -338,6 +338,11 @@ import {
   ProjectWriteFileError,
   ProjectWriteFileInput,
   ProjectWriteFileResult,
+  ProjectGetWorkArtifactSnapshotInput,
+  ProjectGetWorkArtifactSnapshotResult,
+  ProjectListWorkArtifactSnapshotsInput,
+  ProjectListWorkArtifactSnapshotsResult,
+  WorkArtifactSnapshotError,
 } from "./project.ts";
 import {
   TerminalAttachInput,
@@ -523,6 +528,8 @@ export const WS_METHODS = {
   projectsSearchContents: "projects.searchContents",
   projectsSearchEntries: "projects.searchEntries",
   projectsWriteFile: "projects.writeFile",
+  projectsListWorkArtifactSnapshots: "projects.listWorkArtifactSnapshots",
+  projectsGetWorkArtifactSnapshot: "projects.getWorkArtifactSnapshot",
   projectsMutate: "projects.mutate",
   projectsEnsureScratch: "projects.ensureScratch",
   projectsCreateNew: "projects.createNew",
@@ -1799,6 +1806,21 @@ const WsProjectsWriteFileRpc = Rpc.make(WS_METHODS.projectsWriteFile, {
   error: Schema.Union([ProjectWriteFileError, EnvironmentAuthorizationError]),
 });
 
+const WsProjectsListWorkArtifactSnapshotsRpc = Rpc.make(
+  WS_METHODS.projectsListWorkArtifactSnapshots,
+  {
+    payload: ProjectListWorkArtifactSnapshotsInput,
+    success: ProjectListWorkArtifactSnapshotsResult,
+    error: Schema.Union([WorkArtifactSnapshotError, EnvironmentAuthorizationError]),
+  },
+);
+
+const WsProjectsGetWorkArtifactSnapshotRpc = Rpc.make(WS_METHODS.projectsGetWorkArtifactSnapshot, {
+  payload: ProjectGetWorkArtifactSnapshotInput,
+  success: ProjectGetWorkArtifactSnapshotResult,
+  error: Schema.Union([WorkArtifactSnapshotError, EnvironmentAuthorizationError]),
+});
+
 const WsProjectsMutateRpc = Rpc.make(WS_METHODS.projectsMutate, {
   payload: ProjectMutation,
   success: Project,
@@ -2865,6 +2887,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectsCreateFromThreadRpc,
   WsThreadsMoveWorkspaceRpc,
   WsProjectsWriteFileRpc,
+  WsProjectsListWorkArtifactSnapshotsRpc,
+  WsProjectsGetWorkArtifactSnapshotRpc,
   WsProjectsMutateRpc,
   WsShellOpenInEditorRpc,
   WsFilesystemBrowseRpc,

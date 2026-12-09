@@ -101,6 +101,7 @@ import {
   ProjectSearchContentsError,
   ProjectSearchEntriesError,
   ProjectWriteFileError,
+  WorkArtifactSnapshotError,
   ProjectMutationError,
   ProviderUploadFeedbackError,
   ProviderSetupError,
@@ -158,6 +159,7 @@ import * as McpAppRequests from "./mcpApps/McpAppRequests.ts";
 import * as McpSignIn from "./mcpApps/McpSignIn.ts";
 import * as ProviderSessionManager from "./orchestration-v2/ProviderSessionManager.ts";
 import * as ThreadLaunchService from "./orchestration-v2/ThreadLaunchService.ts";
+import * as WorkArtifactSnapshotService from "./orchestration-v2/WorkArtifactSnapshotService.ts";
 import * as ThreadMessageIntake from "./orchestration-v2/ThreadMessageIntake.ts";
 import * as DocumentText from "./provider/DocumentText.ts";
 import * as ScheduledTasks from "./scheduledTasks/ScheduledTaskService.ts";
@@ -4024,6 +4026,66 @@ export const layerWsRpc = (
                 }),
             ),
           ),
+        [WS_METHODS.projectsListWorkArtifactSnapshots]: (input) =>
+          Effect.gen(function* () {
+            const snapshots = yield* Effect.serviceOption(
+              WorkArtifactSnapshotService.WorkArtifactSnapshotService,
+            );
+            if (Option.isNone(snapshots)) {
+              return yield* new WorkArtifactSnapshotError({
+                  cwd: input.cwd,
+                  path: input.path,
+                  message: "Work document snapshots are unavailable on this server.",
+                });
+            }
+            const project = yield* projectService
+              .getByWorkspaceRoot(input.cwd)
+              .pipe(
+                Effect.mapError(
+                  (cause) =>
+                    new WorkArtifactSnapshotError({ cwd: input.cwd, path: input.path, cause }),
+                ),
+              );
+            if (Option.isNone(project)) {
+              return yield* new WorkArtifactSnapshotError({
+                  cwd: input.cwd,
+                  path: input.path,
+                  message: "No project owns this workspace.",
+                });
+            }
+            const rows = yield* snapshots.value
+              .listByPath({
+                projectId: project.value.id,
+                path: input.path,
+                ...(input.limit === undefined ? {} : { limit: input.limit }),
+              })
+              .pipe(
+                Effect.mapError(
+                  (cause) =>
+                    new WorkArtifactSnapshotError({ cwd: input.cwd, path: input.path, cause }),
+                ),
+              );
+            return { snapshots: rows };
+          }),
+        [WS_METHODS.projectsGetWorkArtifactSnapshot]: (input) =>
+          Effect.gen(function* () {
+            const snapshots = yield* Effect.serviceOption(
+              WorkArtifactSnapshotService.WorkArtifactSnapshotService,
+            );
+            if (Option.isNone(snapshots)) {
+              return yield* new WorkArtifactSnapshotError({
+                  snapshotId: input.snapshotId,
+                  message: "Work document snapshots are unavailable on this server.",
+                });
+            }
+            const contents = yield* snapshots.value.getContent(input.snapshotId).pipe(
+              Effect.mapError(
+                (cause) =>
+                  new WorkArtifactSnapshotError({ snapshotId: input.snapshotId, cause }),
+              ),
+            );
+            return { snapshotId: input.snapshotId, contents };
+          }),
         [WS_METHODS.projectsMutate]: (mutation) =>
           startup.enqueueCommand(mutateProject(mutation)).pipe(
             Effect.mapError(
@@ -4824,6 +4886,7 @@ export const layer = Layer.unwrap(
               Layer.provide(DefectReporter.layer),
               Layer.provide(AcpRegistrySessions.layer),
               Layer.provide(Layer.succeed(SqlClient.SqlClient, sql)),
+              Layer.provide(WorkArtifactSnapshotService.layer),
               // Installs outlive the connection that started them and lock across clients.
               Layer.provide(
                 Layer.succeed(

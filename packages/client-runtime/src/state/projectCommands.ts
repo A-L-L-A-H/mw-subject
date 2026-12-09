@@ -170,6 +170,18 @@ export function createProjectEnvironmentAtoms<R, E>(
       tag: WS_METHODS.projectsListIgnoredFiles,
       staleTimeMs: 15_000,
     }),
+    listWorkArtifactSnapshots: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:projects:list-work-artifact-snapshots",
+      tag: WS_METHODS.projectsListWorkArtifactSnapshots,
+      staleTimeMs: 0,
+      idleTtlMs: 5 * 60_000,
+    }),
+    getWorkArtifactSnapshot: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:projects:get-work-artifact-snapshot",
+      tag: WS_METHODS.projectsGetWorkArtifactSnapshot,
+      staleTimeMs: 0,
+      idleTtlMs: 5 * 60_000,
+    }),
     readFile,
     optimisticFile: (target: OptimisticProjectFileTarget) =>
       optimisticFileFamily(optimisticProjectFileKey(target)),

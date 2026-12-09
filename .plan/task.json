@@ -1935,9 +1935,10 @@
       "dependsOn": [
         "T2.06"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 90,
-      "flags": []
+      "flags": [],
+      "note": "RPC kecil projects.listWorkArtifactSnapshots/getWorkArtifactSnapshot (scope FilesystemRead, atom client-runtime); DocumentHistory list timestamp + restore 2-langkah konfirmasi -> getWorkArtifactSnapshot -> writeFile -> editor reload; i18n web digenerate (termasuk string T2.02/T2.03 yang belum tergenerate), i18n:check hijau."
     },
     {
       "id": "T2.08",
