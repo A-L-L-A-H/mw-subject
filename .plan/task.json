@@ -2035,9 +2035,10 @@
       ],
       "verify": "test -s .plan/findings-phase3.md",
       "dependsOn": [],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 45,
-      "flags": []
+      "flags": [],
+      "note": "Investigasi toolkits MCP: preview_* browser automation ada (berat, dibatasi deskripsinya untuk kerja browser), tool_search/html ada, DocumentText hanya file lokal; provider-native web tools tidak seragam. Tidak ada web_fetch ringan -> T3.02."
     },
     {
       "id": "T3.02",
