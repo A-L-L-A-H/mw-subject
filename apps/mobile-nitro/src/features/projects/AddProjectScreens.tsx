@@ -43,6 +43,7 @@ import {
   CommandId,
   type EnvironmentId,
   ProjectId,
+  type ProjectKind,
   type SourceControlProviderKind,
 } from "@t3tools/contracts";
 import { resolvePastedPath } from "@t3tools/shared/path";
@@ -115,6 +116,37 @@ function Field(props: {
           layout={{ height: 44 }}
         />
       </View>
+    </GroupedSection>
+  );
+}
+
+/** Code (Git repository) vs Work (plain folder without Git) choice for a new project. */
+function ProjectKindSection(props: {
+  readonly value: ProjectKind;
+  readonly disabled?: boolean;
+  readonly onChange: (kind: ProjectKind) => void;
+}) {
+  const theme = useTheme();
+  const m = useMessages();
+  const row = (kind: ProjectKind, title: string, subtitle: string) => (
+    <GroupedRow
+      key={kind}
+      icon="folder"
+      title={title}
+      subtitle={subtitle}
+      disabled={props.disabled === true}
+      accessory={
+        props.value === kind ? (
+          <Icon name="checkmark" size={17} color={theme.primary} />
+        ) : undefined
+      }
+      onPress={() => props.onChange(kind)}
+    />
+  );
+  return (
+    <GroupedSection key="kind">
+      {row("code", m(msg("Code project")), m(msg("A Git repository folder")))}
+      {row("work", m(msg("Work project")), m(msg("A plain folder without Git")))}
     </GroupedSection>
   );
 }
@@ -534,6 +566,7 @@ function LocalFolderScreen(props: {
     usePathInput(environment);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [kind, setKind] = useState<ProjectKind>("code");
 
   const submit = async () => {
     if (environment === null || !canCreate || submitting) return;
@@ -601,6 +634,7 @@ function LocalFolderScreen(props: {
           commandId: CommandId.make(randomUUID()),
           projectId,
           workspaceRoot: resolved.path,
+          ...(workspace === undefined && kind === "work" ? { kind } : {}),
         }),
       },
       { reportFailure: false },
@@ -648,6 +682,9 @@ function LocalFolderScreen(props: {
             defaultValue={seed}
             onChange={onTextChanged}
           />
+          {workspace === undefined ? (
+            <ProjectKindSection value={kind} disabled={submitting} onChange={setKind} />
+          ) : null}
           <Button
             label={
               workspace !== undefined
@@ -917,7 +954,10 @@ export function AddProjectNewScreen() {
   const [name, setName] = useState("");
   const [publishes, setPublishes] = useState(false);
   const [publishKind, setPublishKind] = useState<SourceControlProviderKind | null>(null);
-  const publishTarget = getNewProjectPublishTarget(publishTargets, publishKind);
+  const [kind, setKind] = useState<ProjectKind>("code");
+  const isWork = kind === "work";
+  const publishTarget =
+    isWork ? null : getNewProjectPublishTarget(publishTargets, publishKind);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const trimmed = name.trim();
@@ -938,7 +978,10 @@ export function AddProjectNewScreen() {
     const result = await runAtomCommand(
       appAtomRegistry,
       projectEnvironment.createNew,
-      { environmentId: environment.environmentId, input: { name: trimmed } },
+      {
+        environmentId: environment.environmentId,
+        input: isWork ? { name: trimmed, kind } : { name: trimmed },
+      },
       { reportFailure: false },
     );
     if (result._tag === "Failure") {
@@ -1032,6 +1075,7 @@ export function AddProjectNewScreen() {
               </Text>
             )}
           </View>
+          <ProjectKindSection value={kind} disabled={submitting} onChange={setKind} />
           {machines}
           {publishTarget === null ? null : (
             <GroupedSection key="publish">

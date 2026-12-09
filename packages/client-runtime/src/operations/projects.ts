@@ -2,6 +2,7 @@ import type { EnvironmentConnectionPhase } from "../connection/presentation.ts";
 import type {
   CommandId,
   EnvironmentId,
+  ProjectKind,
   ProjectMutation,
   ProjectTrackedFolder,
   ProjectId,
@@ -462,6 +463,8 @@ export function buildProjectCreateCommand(input: {
   readonly commandId: CommandId;
   readonly projectId: ProjectId;
   readonly workspaceRoot: string;
+  /** Project kind; omitted means a code project. */
+  readonly kind?: ProjectKind | undefined;
   readonly trackedFolders?: ReadonlyArray<ProjectTrackedFolder>;
 }): Extract<ProjectMutation, { type: "project.create" }> {
   return {
@@ -470,6 +473,7 @@ export function buildProjectCreateCommand(input: {
     projectId: input.projectId,
     title: inferProjectTitleFromPath(input.workspaceRoot),
     workspaceRoot: input.workspaceRoot,
+    ...(input.kind === undefined ? {} : { kind: input.kind }),
     createWorkspaceRootIfMissing: true,
     defaultModelSelection: null,
     ...(input.trackedFolders === undefined || input.trackedFolders.length === 0

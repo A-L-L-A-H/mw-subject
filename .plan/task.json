@@ -1470,9 +1470,10 @@
       "dependsOn": [
         "T1.18"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 35,
-      "flags": []
+      "flags": [],
+      "note": "Mobile-nitro: pilihan Code/Work di Local folder & New project; diteruskan via buildProjectCreateCommand(kind) dan createNew input; publish disembunyikan untuk work."
     },
     {
       "id": "T1.47",
