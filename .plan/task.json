@@ -1780,9 +1780,10 @@
       "dependsOn": [
         "T1.19"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 20,
-      "flags": []
+      "flags": [],
+      "note": "docs/README.md scaffold menjelaskan konvensi: semua dokumen kerja = file Markdown di docs/, tasks.md untuk checklist. Tanpa tabel DB baru."
     },
     {
       "id": "T2.02",

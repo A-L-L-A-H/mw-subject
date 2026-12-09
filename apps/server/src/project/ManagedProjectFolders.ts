@@ -500,7 +500,11 @@ const make = Effect.gen(function* () {
       [
         `# ${name}`,
         "",
-        "This is a work project. Keep working documents as Markdown files in this `docs/` folder.",
+        "This is a work project: a plain folder with no Git repository.",
+        "",
+        "All working documents are Markdown files in this `docs/` folder. Add one file per document and keep names short and descriptive (for example `meeting-notes.md`).",
+        "",
+        "Use `docs/tasks.md` for checklists: one `- [ ]` item per line, `- [x]` when done.",
         "",
         "Created in [T3 Code](https://t3.codes).",
         "",
