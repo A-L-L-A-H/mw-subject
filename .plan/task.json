@@ -2061,9 +2061,10 @@
       "dependsOn": [
         "T3.01"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 120,
-      "flags": []
+      "flags": [],
+      "note": "WebFetchService (HttpClient, redirect manual tervalidasi per-hop, blokir host privat/loopback literal, cap 512KB, timeout 15s, HTML->teks + title) + MCP tool web_fetch (readonly/openWorld, readsAsCaller) terdaftar di layerTools; budget MCP 64085->64729. Eval deskripsi tool tidak bisa jalan tanpa API key (catatan di findings-phase3)."
     },
     {
       "id": "T3.03",
