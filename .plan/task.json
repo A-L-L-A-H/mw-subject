@@ -1961,9 +1961,10 @@
       "dependsOn": [
         "T2.06"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 60,
-      "flags": []
+      "flags": [],
+      "note": "3 test: capture/list/get newest-first (nested docs + non-docs diabaikan), prune 50/project (55 capture -> 50, v55..v6), migration 135 tabel+kolom via PRAGMA. Tanpa sleep/polling."
     },
     {
       "id": "T2.09",
