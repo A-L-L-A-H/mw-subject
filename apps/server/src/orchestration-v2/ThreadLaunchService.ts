@@ -1521,6 +1521,11 @@ const make = Effect.gen(function* () {
           }),
         ),
       );
+      if (project.kind === "work" && input.workspaceStrategy.type !== "root") {
+        return yield* Effect.fail(
+          mapError(input, "resolve-project")("Work projects do not use worktrees."),
+        );
+      }
       if (input.reuseExistingThread === true && input.threadId === undefined) {
         return yield* mapError(
           input,

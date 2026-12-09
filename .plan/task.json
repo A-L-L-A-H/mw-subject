@@ -911,7 +911,7 @@
       "dependsOn": [
         "T1.22"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 25,
       "flags": []
     },
