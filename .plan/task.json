@@ -2164,9 +2164,10 @@
       "dependsOn": [
         "T2.03"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 120,
-      "flags": []
+      "flags": [],
+      "note": "Route guest GET /api/guest/documents (sesi share yang sama, authorize session): khusus work project, daftar maks 20 Markdown di docs/ (kedalaman 2, maks 512KB/dok, judul dari heading pertama/nama file) via serviceOption ProjectStore + ProjectStore.layer di runtimeLayer; GuestPage menampilkan seksi Documents read-only (details per dokumen), kosong untuk code project. Tes: guestDocuments 3, GuestShareService+http 21, GuestPage browser 4; typecheck server+web hijau; i18n hijau."
     },
     {
       "id": "T4.02",

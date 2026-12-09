@@ -1,6 +1,7 @@
 import {
   GUEST_ATTACHMENT_ROUTE,
   GUEST_COMMAND_OUTPUT_ROUTE,
+  GUEST_DOCUMENTS_ROUTE,
   GUEST_HISTORY_ROUTE,
   GUEST_ITEM_ROUTE,
   GUEST_MEDIA_ROUTE,
@@ -10,6 +11,7 @@ import {
   GUEST_MESSAGE_MAX_ATTACHMENT_BYTES,
   GUEST_MESSAGE_MAX_ATTACHMENTS,
   GUEST_SHARE_TTL_MS,
+  GuestDocumentsResult,
   GuestRedeemRequest,
   GuestStreamEvent,
   GuestSubmitRequest,
@@ -53,6 +55,7 @@ const encodeOutputFrame = Schema.encodeEffect(
 );
 const encodeItem = Schema.encodeEffect(Schema.toCodecJson(OrchestrationV2GetTurnItemResult));
 const encodeHistoryPage = Schema.encodeEffect(Schema.toCodecJson(OrchestrationV2ThreadHistoryPage));
+const encodeDocuments = Schema.encodeEffect(Schema.toCodecJson(GuestDocumentsResult));
 
 const errorResponse = (error: GuestShareAccessError) =>
   HttpServerResponse.json(
@@ -361,6 +364,23 @@ const mediaRoute = HttpRouter.add(
   }),
 );
 
+const documentsRoute = HttpRouter.add(
+  "GET",
+  GUEST_DOCUMENTS_ROUTE,
+  Effect.gen(function* () {
+    const guestShares = yield* GuestShareService;
+    return yield* guestShares.documents(yield* sessionToken).pipe(
+      Effect.flatMap((found) =>
+        encodeDocuments({ documents: found }).pipe(
+          Effect.mapError(() => new GuestShareAccessError({ reason: "unavailable" })),
+        ),
+      ),
+      Effect.map((body) => HttpServerResponse.jsonUnsafe(body, { headers: NO_STORE })),
+      Effect.catchTags({ GuestShareAccessError: errorResponse }),
+    );
+  }),
+);
+
 export const layer = Layer.mergeAll(
   redeemRoute,
   sessionRoute,
@@ -372,4 +392,5 @@ export const layer = Layer.mergeAll(
   commandOutputRoute,
   attachmentRoute,
   mediaRoute,
+  documentsRoute,
 );

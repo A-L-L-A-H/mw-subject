@@ -26,6 +26,9 @@ export const GUEST_MESSAGE_MAX_ATTACHMENTS = 4;
 export const GUEST_MESSAGE_MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 /** Total size of the files in a share's waiting messages, so a guest cannot fill the disk. */
 export const GUEST_PENDING_ATTACHMENT_BYTES_LIMIT = 20 * 1024 * 1024;
+/** Work documents a guest share exposes: the shared thread's project folder Markdown, read-only. */
+export const GUEST_DOCUMENT_MAX_COUNT = 20;
+export const GUEST_DOCUMENT_MAX_BYTES = 512 * 1024;
 
 export const ThreadGuestMessageStatus = Schema.Literals(["pending", "sent", "dismissed"]);
 export type ThreadGuestMessageStatus = typeof ThreadGuestMessageStatus.Type;
@@ -146,3 +149,18 @@ export const GUEST_ATTACHMENT_ROUTE = `${GUEST_ROUTE_PREFIX}/attachment`;
  * `?share=<share id>&path=<absolute path>`.
  */
 export const GUEST_MEDIA_ROUTE = `${GUEST_ROUTE_PREFIX}/media`;
+/** The shared work project's Markdown documents, read-only: `?share=<share id>`. */
+export const GUEST_DOCUMENTS_ROUTE = `${GUEST_ROUTE_PREFIX}/documents`;
+
+export const GuestDocument = Schema.Struct({
+  /** Path relative to the project folder, such as `docs/plan.md`. */
+  path: TrimmedNonEmptyString,
+  title: TrimmedNonEmptyString,
+  content: Schema.String,
+});
+export type GuestDocument = typeof GuestDocument.Type;
+
+export const GuestDocumentsResult = Schema.Struct({
+  documents: Schema.Array(GuestDocument),
+});
+export type GuestDocumentsResult = typeof GuestDocumentsResult.Type;

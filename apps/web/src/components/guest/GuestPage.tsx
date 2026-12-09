@@ -1,9 +1,12 @@
 import {
   GUEST_MESSAGE_MAX_LENGTH,
+  GUEST_DOCUMENTS_ROUTE,
   GUEST_HISTORY_ROUTE,
   GUEST_NAME_MAX_LENGTH,
   GUEST_ROUTE_PREFIX,
   GUEST_SHARE_PARAM,
+  type GuestDocument,
+  GuestDocumentsResult,
   GuestMessageId,
   type GuestRedeemRequest,
   type GuestShareView,
@@ -133,6 +136,7 @@ const decodeErrorBody = Schema.decodeUnknownOption(Schema.Struct({ message: Sche
 const decodeHistoryPage = Schema.decodeUnknownOption(
   Schema.toCodecJson(OrchestrationV2ThreadHistoryPage),
 );
+const decodeDocuments = Schema.decodeUnknownOption(Schema.toCodecJson(GuestDocumentsResult));
 
 /** Resolves to the page, or to a message the guest can read. */
 async function fetchGuestHistoryPage(
@@ -435,6 +439,46 @@ function NameForm({
 }
 
 /** The owner's timeline, read-only, with the guest's own messages and composer below it. */
+/** The shared work project's documents, read-only; absent for code projects. */
+function GuestDocuments({ shareId }: { readonly shareId: string }) {
+  const gt = useGT();
+  const [documents, setDocuments] = useState<ReadonlyArray<GuestDocument> | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads the shared work project's documents once for this guest session
+  useEffect(() => {
+    let live = true;
+    void fetch(`${GUEST_DOCUMENTS_ROUTE}?${GUEST_SHARE_PARAM}=${encodeURIComponent(shareId)}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null)
+      .then((json: unknown) => {
+        if (!live || json === null) return;
+        const decoded = decodeDocuments(json);
+        if (Option.isSome(decoded)) setDocuments(decoded.value.documents);
+      });
+    return () => {
+      live = false;
+    };
+  }, [shareId]);
+  if (documents === null || documents.length === 0) return null;
+  return (
+    <section
+      aria-label={gt`Documents`}
+      className="max-h-80 shrink-0 overflow-y-auto border-b border-border px-4 py-2"
+    >
+      <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        <T>Documents</T>
+      </h2>
+      {documents.map((document) => (
+        <details key={document.path} className="mt-1">
+          <summary className="cursor-pointer truncate py-1 text-sm">{document.title}</summary>
+          <pre className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
+            {document.content}
+          </pre>
+        </details>
+      ))}
+    </section>
+  );
+}
+
 function GuestThread({
   view: { shareId, title, expiresAt, messages, model },
   projection,
@@ -465,6 +509,7 @@ function GuestThread({
         <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{title}</h1>
         <ExpiryLabel expiresAt={expiresAt} />
       </header>
+      <GuestDocuments shareId={shareId} />
       <HostImageUrlContext value={hostImageUrl}>
         <ReadOnlyThreadTimeline
           // No ":" so the timeline finds no environment thread behind the key.

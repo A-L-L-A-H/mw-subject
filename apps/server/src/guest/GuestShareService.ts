@@ -2,7 +2,10 @@ import {
   type ChatAttachment,
   ChatAttachmentId,
   CommandId,
+  GUEST_DOCUMENT_MAX_BYTES,
+  GUEST_DOCUMENT_MAX_COUNT,
   GUEST_SHARE_TTL_MS,
+  type GuestDocument,
   GuestMessageId,
   GuestShareCreateError,
   type GuestShareCreateInput,
@@ -30,6 +33,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Path from "effect/Path";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -48,6 +52,7 @@ import { CloudManagedEndpointRuntime } from "../cloud/ManagedEndpointRuntime.ts"
 import * as CommandOutputHub from "../orchestration-v2/CommandOutputHub.ts";
 import { GUEST_FAILURE } from "../orchestration-v2/GuestShareDecider.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
+import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import { buildBoundedThreadProjection } from "../orchestration-v2/threadHistoryPaging.ts";
 import { coalesceThreadLiveStream } from "../orchestration-v2/ThreadLiveEventCoalescer.ts";
 import { boundedSnapshotResponseFields } from "../orchestration-v2/ThreadStream.ts";
@@ -60,7 +65,7 @@ import * as DocumentText from "../provider/DocumentText.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as AnalyticsService from "../telemetry/AnalyticsService.ts";
-import { guestShareView, guestThreadModel } from "./guestView.ts";
+import { guestDocumentTitle, guestShareView, guestThreadModel } from "./guestView.ts";
 import {
   classifyGuestUploads,
   GUEST_UPLOAD_HEADER_BYTES,
@@ -202,6 +207,10 @@ export class GuestShareService extends Context.Service<
       session: string,
       path: string,
     ) => Effect.Effect<{ readonly path: string; readonly mimeType: string }, GuestShareAccessError>;
+    /** The shared work project's documents, read-only; empty for code projects. */
+    readonly documents: (
+      session: string,
+    ) => Effect.Effect<ReadonlyArray<GuestDocument>, GuestShareAccessError>;
   }
 >()("t3/guest/GuestShareService") {}
 
@@ -234,6 +243,47 @@ const rowWithoutFileText = <Row extends { readonly item: OrchestrationV2TurnItem
   row: Row,
 ): Row => ({ ...row, item: withoutFileText(row.item) });
 
+const GUEST_DOCUMENTS_WALK_DEPTH = 2;
+
+/** The work project's Markdown documents under `docs/`, capped for guests. */
+export const collectGuestDocuments = Effect.fn("GuestShareService.collectGuestDocuments")(
+  function* (workspaceRoot: string) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const documents: Array<GuestDocument> = [];
+    const walk = (directory: string, depth: number): Effect.Effect<void> =>
+      Effect.gen(function* () {
+        if (documents.length >= GUEST_DOCUMENT_MAX_COUNT) return;
+        const names = yield* fileSystem
+          .readDirectory(directory)
+          .pipe(Effect.orElseSucceed((): ReadonlyArray<string> => []));
+        for (const name of names.toSorted()) {
+          if (documents.length >= GUEST_DOCUMENT_MAX_COUNT) return;
+          if (name.startsWith(".")) continue;
+          const fullPath = path.join(directory, name);
+          const info = yield* fileSystem.stat(fullPath).pipe(Effect.option);
+          if (Option.isNone(info)) continue;
+          if (info.value.type === "Directory") {
+            if (depth < GUEST_DOCUMENTS_WALK_DEPTH) yield* walk(fullPath, depth + 1);
+            continue;
+          }
+          if (!name.toLowerCase().endsWith(".md")) continue;
+          if ((info.value.size ?? 0) > GUEST_DOCUMENT_MAX_BYTES) continue;
+          const content = yield* fileSystem.readFileString(fullPath).pipe(Effect.option);
+          if (Option.isNone(content)) continue;
+          const relativePath = path.relative(workspaceRoot, fullPath).split(path.sep).join("/");
+          documents.push({
+            path: relativePath,
+            title: guestDocumentTitle(relativePath, content.value),
+            content: content.value,
+          });
+        }
+      });
+    yield* walk(path.join(workspaceRoot, "docs"), 0);
+    return documents;
+  },
+);
+
 const make = Effect.gen(function* () {
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   const commandOutputs = yield* CommandOutputHub.CommandOutputHub;
@@ -242,6 +292,7 @@ const make = Effect.gen(function* () {
   const managedEndpoint = yield* CloudManagedEndpointRuntime;
   const { attachmentsDir } = yield* ServerConfig.ServerConfig;
   const fileSystem = yield* FileSystem.FileSystem;
+  const pathService = yield* Path.Path;
   const random = yield* SecureRandom.SecureRandom;
   const analytics = yield* AnalyticsService.AnalyticsService;
   const documents = yield* DocumentText.DocumentText;
@@ -825,6 +876,23 @@ const make = Effect.gen(function* () {
     return { path, mimeType };
   });
 
+  const guestDocuments = Effect.fn("GuestShareService.documents")(function* (session: string) {
+    const { thread } = yield* authorize(session, "session");
+    // Optional like the turn-start persona lookup: shares work without a project store,
+    // they just expose no documents.
+    const projectStore = yield* Effect.serviceOption(ProjectStore.ProjectStoreV2);
+    if (Option.isNone(projectStore)) return yield* unavailable;
+    const project = yield* projectStore.value
+      .get(thread.projectId)
+      .pipe(Effect.catchCause(() => Effect.succeedNone));
+    if (Option.isNone(project)) return yield* unavailable;
+    if (project.value.kind !== "work") return [];
+    return yield* collectGuestDocuments(project.value.workspaceRoot).pipe(
+      Effect.provideService(FileSystem.FileSystem, fileSystem),
+      Effect.provideService(Path.Path, pathService),
+    );
+  });
+
   return GuestShareService.of({
     create,
     redeem,
@@ -837,6 +905,7 @@ const make = Effect.gen(function* () {
     commandOutput,
     attachment,
     media,
+    documents: guestDocuments,
   });
 });
 
