@@ -780,9 +780,10 @@
       "dependsOn": [
         "T1.01"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 30,
-      "flags": []
+      "flags": [],
+      "note": "Work project: mkdir docs + docs/README.md, tanpa git init/commit; code project tetap scaffoldRepository."
     },
     {
       "id": "T1.20",

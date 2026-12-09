@@ -2,6 +2,7 @@ import {
   CommandId,
   GitCommandError,
   type GitManagerServiceError,
+  type ProjectKind,
   ProjectId,
   type ProjectScript,
   type ThreadId,
@@ -127,6 +128,7 @@ export class ManagedProjectFolders extends Context.Service<
     /** Removes failed/cancelled creations' folders only while no project owns them. */
     readonly createNamedProject: (input: {
       readonly name: string;
+      readonly kind?: ProjectKind;
       readonly scripts?: readonly ProjectScript[];
     }) => Effect.Effect<
       {
@@ -487,6 +489,25 @@ const make = Effect.gen(function* () {
       );
   });
 
+  // Work projects are plain folders: no git init, no commit, no hidden repository.
+  const scaffoldWorkFolder = Effect.fn("ManagedProjectFolders.scaffoldWorkFolder")(function* (
+    cwd: string,
+    name: string,
+  ) {
+    yield* fileSystem.makeDirectory(path.join(cwd, "docs"));
+    yield* fileSystem.writeFileString(
+      path.join(cwd, "docs", "README.md"),
+      [
+        `# ${name}`,
+        "",
+        "This is a work project. Keep working documents as Markdown files in this `docs/` folder.",
+        "",
+        "Created in [T3 Code](https://t3.codes).",
+        "",
+      ].join("\n"),
+    );
+  });
+
   const createNamedProject: ManagedProjectFolders["Service"]["createNamedProject"] = Effect.fn(
     "ManagedProjectFolders.createNamedProject",
   )(function* (input) {
@@ -495,7 +516,10 @@ const make = Effect.gen(function* () {
       .remove(workspaceRoot, { recursive: true })
       .pipe(Effect.ignoreCause);
     const prepared = yield* Effect.all([
-      scaffoldRepository(workspaceRoot, input.name).pipe(
+      (input.kind === "work"
+        ? scaffoldWorkFolder(workspaceRoot, input.name).pipe(Effect.as(undefined))
+        : scaffoldRepository(workspaceRoot, input.name)
+      ).pipe(
         Effect.mapError((cause) => new NamedProjectFolderError({ folder: workspaceRoot, cause })),
       ),
       random
@@ -509,6 +533,7 @@ const make = Effect.gen(function* () {
         projectId: ProjectId.make(id),
         title: input.name,
         workspaceRoot,
+        ...(input.kind === undefined ? {} : { kind: input.kind }),
         ...(input.scripts === undefined ? {} : { scripts: input.scripts }),
       })
       .pipe(
