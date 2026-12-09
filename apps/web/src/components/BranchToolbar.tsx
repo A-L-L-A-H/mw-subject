@@ -11,7 +11,7 @@ import { readLocalApi } from "../localApi";
 import { stackedThreadToast, toastManager } from "./ui/toast";
 import { ComposerContextLabel } from "./ComposerContextLabel";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, ProjectKind, ThreadId } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { m as resolveMessage } from "../i18n/messages";
 import { FolderGit2Icon, FolderGitIcon, FolderIcon, PlusIcon, ScaleIcon } from "lucide-react";
@@ -112,6 +112,8 @@ interface BranchToolbarProps {
   isServerThread: boolean;
   /** Offers the workspace choice: the project folder is a repository or tracks one. */
   showGitControls: boolean;
+  /** When set to "work" the project is a plain folder: Git controls are hidden. */
+  projectKind?: ProjectKind;
   /** False when the project folder has no branch of its own to pick. Defaults to `showGitControls`. */
   showBranchControls?: boolean;
   draftId?: DraftId;
@@ -693,8 +695,9 @@ export const BranchToolbar = memo(function BranchToolbar({
   projectId,
   worktreePath,
   isServerThread,
-  showGitControls,
-  showBranchControls = showGitControls,
+  showGitControls: showGitControlsProp,
+  projectKind,
+  showBranchControls: showBranchControlsProp,
   draftId,
   onEnvModeChange,
   envMode,
@@ -718,8 +721,11 @@ export const BranchToolbar = memo(function BranchToolbar({
   // The composer retains resolved thread details while bootstrap cleanup can remove its shell.
   const activeProjectRef = scopeProjectRef(environmentId, projectId);
   const activeProject = useProject(activeProjectRef);
+  const isWorkProject = (projectKind ?? activeProject?.kind) === "work";
+  const showGitControls = showGitControlsProp && !isWorkProject;
+  const showBranchControls = (showBranchControlsProp ?? showGitControlsProp) && !isWorkProject;
   const activeWorktreePath = forceNewWorktree ? null : worktreePath;
-  const effectiveEnvMode = forceNewWorktree ? "worktree" : envMode;
+  const effectiveEnvMode = isWorkProject ? "local" : forceNewWorktree ? "worktree" : envMode;
   const envModeLocked = envLocked || (isServerThread && activeWorktreePath !== null);
 
   const canUsePreviousWorktree = !isServerThread && !envModeLocked && !forceNewWorktree;
