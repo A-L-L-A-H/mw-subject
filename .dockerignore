@@ -1,0 +1,63 @@
+# Dependencies
+node_modules
+.pnpm-store
+
+# Build outputs
+dist
+dist-electron
+.vite-plus
+*.tsbuildinfo
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git
+.gitignore
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Test coverage
+coverage
+.nyc_output
+
+# Cache
+.cache
+.turbo
+
+# Local development
+.env
+.env.local
+.env.*.local
+
+# T3 specific
+.t3/setup-*
+.t3/userdata
+
+# Docker
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# Mobile builds
+apps/mobile/android/app/build
+apps/mobile/ios/build
+
+# Desktop builds
+apps/desktop/dist
+apps/desktop/dist-electron
+
+# Marketing
+apps/marketing/dist
+apps/marketing/.vercel

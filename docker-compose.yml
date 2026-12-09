@@ -1,0 +1,54 @@
+services:
+  t3-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: t3-server
+    ports:
+      - "3000:3000"   # HTTP/WebSocket
+      - "3001:3001"   # Preview proxy (if enabled)
+    volumes:
+      - t3-data:/app/data
+      - ${PWD}/projects:/app/projects:ro  # Optional: mount host projects
+    environment:
+      - NODE_ENV=production
+      - T3_DATA_DIR=/app/data
+      # Optional: for T3 Connect tunnel
+      - T3_CONNECT_TOKEN=${T3_CONNECT_TOKEN:-}
+      # Optional: for OAuth providers
+      - GITHUB_CLIENT_ID=${GITHUB_CLIENT_ID:-}
+      - GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET:-}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 15s
+      retries: 3
+
+  # Optional: Development mode with hot reload
+  t3-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    container_name: t3-dev
+    command: pnpm dev
+    ports:
+      - "5173:5173"  # Vite dev server
+      - "3000:3000"  # Server
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/apps/server/dist
+      - t3-dev-data:/app/data
+    environment:
+      - NODE_ENV=development
+      - T3_DATA_DIR=/app/data
+    profiles:
+      - dev
+
+volumes:
+  t3-data:
+  t3-dev-data:
