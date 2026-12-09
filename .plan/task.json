@@ -1338,9 +1338,10 @@
       "dependsOn": [
         "T1.31"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 45,
-      "flags": []
+      "flags": [],
+      "note": "Browser test BranchToolbar work project lolos (picker Current checkout/New worktree tidak render); unit logic gating work juga ditambah."
     },
     {
       "id": "T1.42",

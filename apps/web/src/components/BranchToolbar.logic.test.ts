@@ -3,7 +3,9 @@ import { describe, expect, it } from "vite-plus/test";
 import { dedupeRemoteBranchesWithLocalMatches } from "@t3tools/shared/git";
 import {
   isWorktreeChangeBlocked,
+  offersWorkspaceModes,
   resolveBranchSelectionTarget,
+  shouldShowComposerContextStrip,
   resolveDraftEnvModeAfterBranchChange,
   resolveBranchToolbarValue,
   resolveConfirmedSelectedRef,
@@ -277,5 +279,49 @@ describe("resolveConfirmedSelectedRef", () => {
     expect(resolveConfirmedSelectedRef(listed, refs === null ? null : { refs }).worktreePath).toBe(
       expected,
     );
+  });
+});
+
+describe("work project gating", () => {
+  it("never offers workspace modes for a work project", () => {
+    expect(
+      offersWorkspaceModes({
+        isScratchProject: false,
+        isGitRepo: true,
+        tracksGitRepositories: true,
+        projectKind: "work",
+      }),
+    ).toBe(false);
+    expect(
+      offersWorkspaceModes({
+        isScratchProject: false,
+        isGitRepo: true,
+        tracksGitRepositories: true,
+        projectKind: "code",
+      }),
+    ).toBe(true);
+  });
+
+  it("shows the composer strip for a work draft without any Git requirement", () => {
+    expect(
+      shouldShowComposerContextStrip({
+        isDraftHeroState: true,
+        persistInActiveThreads: false,
+        hasActiveProject: true,
+        isGitRepo: false,
+        showEnvironmentIndicator: false,
+        projectKind: "work",
+      }),
+    ).toBe(true);
+    expect(
+      shouldShowComposerContextStrip({
+        isDraftHeroState: false,
+        persistInActiveThreads: false,
+        hasActiveProject: false,
+        isGitRepo: false,
+        showEnvironmentIndicator: false,
+        projectKind: "work",
+      }),
+    ).toBe(false);
   });
 });
