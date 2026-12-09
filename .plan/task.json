@@ -251,11 +251,12 @@
       "dependsOn": [
         "T0.01"
       ],
-      "status": "pending",
+      "status": "blocked",
       "estimateMin": 30,
       "flags": [
         "runtime"
-      ]
+      ],
+      "note": "tidak bisa dieksekusi: tidak ada dev server berjalan (ss -ltnp kosong pada :3000/:5173), CLI claude/codex absen; hanya opencode CLI tersedia. Bukti dicatat di .plan/findings-phase0.md."
     },
     {
       "id": "T0.08",
