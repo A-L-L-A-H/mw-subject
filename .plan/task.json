@@ -277,9 +277,10 @@
       ],
       "verify": "grep -q 'repositoryIdentity' .plan/findings-phase0.md",
       "dependsOn": [],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 15,
-      "flags": []
+      "flags": [],
+      "note": "Terverifikasi statis: repositoryIdentity null untuk folder non-repo (ProjectEnrichmentService.ts:91-135, RepositoryIdentityResolver.ts)."
     },
     {
       "id": "T0.09",
