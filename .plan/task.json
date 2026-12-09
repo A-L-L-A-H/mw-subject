@@ -309,9 +309,10 @@
         "T0.07",
         "T0.08"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 30,
-      "flags": []
+      "flags": [],
+      "note": "Findings lengkap: tabel guard + D1 dikonfirmasi (folder polos). Item runtime T0.01-T0.07 tetap blocked dengan bukti lingkungan."
     },
     {
       "id": "T1.01",
