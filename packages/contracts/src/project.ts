@@ -18,6 +18,10 @@ import {
   type UnknownUnionMember,
 } from "./baseSchemas.ts";
 
+// Work projects are plain folders for non-coding work; code projects keep the existing Git behavior.
+export const ProjectKind = Schema.Literals(["code", "work"]);
+export type ProjectKind = typeof ProjectKind.Type;
+
 const PROJECT_SEARCH_ENTRIES_MAX_LIMIT = 200;
 const PROJECT_SEARCH_CONTENTS_MAX_LIMIT = 500;
 export const PROJECT_SEARCH_CONTENTS_QUERY_MAX_LENGTH = 256;
@@ -207,10 +211,6 @@ export const ProjectSnapshot = Schema.Struct({
   updatedAt: IsoDateTime,
 });
 export type ProjectSnapshot = typeof ProjectSnapshot.Type;
-
-// Work projects are plain folders for non-coding work; code projects keep the existing Git behavior.
-export const ProjectKind = Schema.Literals(["code", "work"]);
-export type ProjectKind = typeof ProjectKind.Type;
 
 export const ProjectCreatePayload = Schema.Struct({
   title: TrimmedNonEmptyString,

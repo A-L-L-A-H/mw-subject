@@ -114,6 +114,15 @@ const otherProject = {
   workspaceRoot: "/other-repo",
 } as const;
 
+const workProjectId = ProjectId.make("project:launch-work");
+const workProject = {
+  ...project,
+  id: workProjectId,
+  title: "Work",
+  workspaceRoot: "/work",
+  kind: "work" as const,
+} as const;
+
 const adapter = {
   instanceId: modelSelection.instanceId,
   driver: ProviderDriverKind.make("codex"),
@@ -225,7 +234,9 @@ function makeHarness(options: HarnessOptions = {}) {
             ? Option.some(project)
             : id === otherProjectId
               ? Option.some(otherProject)
-              : Option.none(),
+              : id === workProjectId
+                ? Option.some(workProject)
+                : Option.none(),
         ),
       getByWorkspaceRoot: () => Effect.succeedSome(project),
       workspaceScanDirectory: () => Effect.die("unused"),
@@ -3192,6 +3203,42 @@ it.effect("runs a person's worktree request in a plain folder with nothing to ch
         yield* launches.resolveClientWorkspaceStrategy({ projectId, workspaceStrategy: chosen }),
         chosen,
       );
+    }).pipe(Effect.provide(harness.layer));
+  }),
+);
+
+it.effect("work projects force root and skip worktree checks", () =>
+  Effect.gen(function* () {
+    const harness = makeHarness();
+    yield* Effect.gen(function* () {
+      const launches = yield* ThreadLaunch.ThreadLaunchService;
+      const worktree = { type: "worktree", baseRef: "main" } as const;
+      assert.deepEqual(
+        yield* launches.resolveClientWorkspaceStrategy({
+          projectId: workProjectId,
+          workspaceStrategy: worktree,
+        }),
+        { type: "root" },
+      );
+      yield* launches.checkWorktreeBase({
+        projectId: workProjectId,
+        workspaceStrategy: worktree,
+      });
+      const result = yield* launches
+        .launch({
+          ...launchInput({
+            command: "command:launch-work-worktree",
+            thread: "thread:launch-work-worktree",
+          }),
+          projectId: workProjectId,
+          workspaceStrategy: worktree,
+        })
+        .pipe(Effect.result);
+      assert.isTrue(Result.isFailure(result));
+      if (Result.isFailure(result)) {
+        assert.equal(result.failure._tag, "ThreadLaunchError");
+        assert.include(String(result.failure.cause), "Work projects do not use worktrees.");
+      }
     }).pipe(Effect.provide(harness.layer));
   }),
 );

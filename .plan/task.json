@@ -938,9 +938,10 @@
         "T1.23",
         "T1.24"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 45,
-      "flags": []
+      "flags": [],
+      "note": "Test guard work: root forced, checkWorktreeBase dilewati, launch menolak worktree (56 test ThreadLaunchService lolos)."
     },
     {
       "id": "T1.26",
