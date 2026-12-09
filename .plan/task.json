@@ -2137,11 +2137,12 @@
       "dependsOn": [
         "T3.03"
       ],
-      "status": "pending",
+      "status": "blocked",
       "estimateMin": 90,
       "flags": [
         "apiKey"
-      ]
+      ],
+      "note": "apiKey: tidak ada .env root dan ANTHROPIC_API_KEY/OPENAI_API_KEY tidak ter-set (dicek ulang 2026-12-10); eval mcp-tool-use + thread-titles butuh model berbayar. Bukti + catatan thread-titles work-mode di .plan/findings-phase3.md."
     },
     {
       "id": "T4.01",
