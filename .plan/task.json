@@ -1645,7 +1645,7 @@
       ],
       "verify": "test -f docs/user/work-mode.md",
       "dependsOn": [],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 40,
       "flags": []
     },
