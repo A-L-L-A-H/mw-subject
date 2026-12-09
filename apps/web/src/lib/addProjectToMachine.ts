@@ -56,7 +56,7 @@ export interface AddProjectToMachineInput {
   readonly projectId: ProjectId;
   readonly title: string;
   /** Preserved from the source project so the copy keeps its kind on the target machine. */
-  readonly kind?: ProjectKind;
+  readonly kind?: ProjectKind | undefined;
   readonly remoteUrl: string;
   readonly destinationPath: string;
   readonly files: ReadonlyArray<string>;
