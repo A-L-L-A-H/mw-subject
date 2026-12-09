@@ -4,6 +4,7 @@ import {
   type EnvironmentMachineKind,
   type VcsRef,
   type ProjectId,
+  type ProjectKind,
   type WorktreeSubmodules,
 } from "@t3tools/contracts";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -87,7 +88,10 @@ export function offersWorkspaceModes(input: {
   isScratchProject: boolean;
   isGitRepo: boolean;
   tracksGitRepositories: boolean;
+  /** Work projects are plain folders; they never offer checkout or worktree choices. */
+  projectKind?: ProjectKind;
 }): boolean {
+  if (input.projectKind === "work") return false;
   // No project never has git, even while its status loads and isGitRepo still assumes it does.
   return !input.isScratchProject && (input.isGitRepo || input.tracksGitRepositories);
 }
@@ -98,7 +102,10 @@ export function shouldShowComposerContextStrip(input: {
   hasActiveProject: boolean;
   isGitRepo: boolean;
   showEnvironmentIndicator: boolean;
+  /** Work projects show the strip for runtime permissions only, without any Git affordance. */
+  projectKind?: ProjectKind;
 }): boolean {
+  if (input.projectKind === "work") return input.hasActiveProject;
   // A new thread always shows the strip, since it names the permissions the first send uses.
   return (
     input.hasActiveProject &&
