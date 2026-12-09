@@ -40,6 +40,13 @@ export function projectGroupTitleNeedsUpdate(
   );
 }
 
+/** A missing kind means a code project (older servers send no kind). */
+export function resolveProjectKind(
+  project: Pick<Project, "kind"> | null | undefined,
+): "code" | "work" {
+  return project?.kind === "work" ? "work" : "code";
+}
+
 export function defaultProjectIcon(project: Pick<Project, "isScratch">) {
   return { faviconPath: null, projectIcon: project.isScratch ? SCRATCH_PROJECT_ICON : null };
 }

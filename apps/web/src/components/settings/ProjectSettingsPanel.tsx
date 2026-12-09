@@ -59,6 +59,7 @@ import {
   defaultProjectIcon,
   hasDefaultProjectIcon,
   projectGroupTitleNeedsUpdate,
+  resolveProjectKind,
   SCRATCH_PROJECT_TITLE,
   scopeProjectSettingsGroup,
 } from "./ProjectSettingsPanel.logic";
@@ -597,6 +598,15 @@ function ProjectDetail({
                   if (event.key === "Enter") event.currentTarget.blur();
                 }}
               />
+            }
+          />
+          <SettingsRow
+            title={gt`Type`}
+            description={gt`Work projects are plain folders without Git. This cannot be changed.`}
+            control={
+              <span className="text-sm text-muted-foreground">
+                {resolveProjectKind(group.memberProjects[0]) === "work" ? gt`Work` : gt`Code`}
+              </span>
             }
           />
           <SettingsRow
