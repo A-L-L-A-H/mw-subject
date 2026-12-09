@@ -275,7 +275,7 @@ export function resolveSendEnvMode(input: {
   readonly isGitRepo: boolean;
   readonly tracksGitRepositories?: boolean;
   /** Work projects are plain folders and always send locally. */
-  readonly projectKind?: ProjectKind;
+  readonly projectKind?: ProjectKind | undefined;
 }): ThreadEnvMode {
   if (input.projectKind === "work") return "local";
   return input.isGitRepo || input.tracksGitRepositories === true ? input.requestedEnvMode : "local";

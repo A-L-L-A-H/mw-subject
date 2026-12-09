@@ -194,7 +194,7 @@ interface StartThreadBootstrap {
     readonly branch: string | null;
     readonly worktreePath: string | null;
     /** Set by draft builders so work projects never launch into a worktree. */
-    readonly projectKind?: ProjectKind;
+    readonly projectKind?: ProjectKind | undefined;
     readonly createdAt: string;
     /** The group the new thread starts in. */
     readonly group?: ThreadGroup;

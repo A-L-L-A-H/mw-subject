@@ -113,7 +113,7 @@ interface BranchToolbarProps {
   /** Offers the workspace choice: the project folder is a repository or tracks one. */
   showGitControls: boolean;
   /** When set to "work" the project is a plain folder: Git controls are hidden. */
-  projectKind?: ProjectKind;
+  projectKind?: ProjectKind | undefined;
   /** False when the project folder has no branch of its own to pick. Defaults to `showGitControls`. */
   showBranchControls?: boolean;
   draftId?: DraftId;

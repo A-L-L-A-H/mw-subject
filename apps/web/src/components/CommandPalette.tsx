@@ -2917,7 +2917,7 @@ function OpenCommandPaletteDialog(props: {
         newProjectPathPreview !== null
           ? [
               {
-                kind: "action",
+                kind: "action" as const,
                 value: newProjectPublishToggleValue,
                 searchTerms: [],
                 title:
