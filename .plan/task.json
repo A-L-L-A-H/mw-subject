@@ -988,9 +988,10 @@
       "dependsOn": [
         "T1.26"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 15,
-      "flags": []
+      "flags": [],
+      "note": "bootstrap.createThread.projectKind==='work' -> workspaceStrategy {type:'root'} tanpa branch; guard server T1.22-24 tetap otoritatif."
     },
     {
       "id": "T1.28",

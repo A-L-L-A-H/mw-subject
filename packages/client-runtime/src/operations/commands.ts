@@ -18,6 +18,7 @@ import {
   type OrchestrationV2GetThreadProjectionInput,
   type PlanId,
   type ProjectId,
+  type ProjectKind,
   type ProjectIconOverride,
   type ProjectScript,
   type ProjectTrackedFolder,
@@ -192,6 +193,8 @@ interface StartThreadBootstrap {
     readonly interactionMode: ProviderInteractionMode;
     readonly branch: string | null;
     readonly worktreePath: string | null;
+    /** Set by draft builders so work projects never launch into a worktree. */
+    readonly projectKind?: ProjectKind;
     readonly createdAt: string;
     /** The group the new thread starts in. */
     readonly group?: ThreadGroup;
@@ -888,7 +891,9 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
         ? { ...existingThread, modelSelection: input.modelSelection }
         : (yield* getProjection(input.threadId, { fields: [] })).thread);
     const workspaceStrategy =
-      prepareWorktree !== undefined
+      bootstrap?.projectKind === "work"
+        ? { type: "root" as const }
+        : prepareWorktree !== undefined
         ? {
             type: "worktree" as const,
             baseRef: prepareWorktree.baseBranch,
