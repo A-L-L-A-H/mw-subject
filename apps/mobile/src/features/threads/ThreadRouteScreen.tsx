@@ -1221,6 +1221,7 @@ function ThreadRouteContent(
         : undefined,
     currentBranch: selectedThread?.branch ?? null,
     tracksRepositories: (selectedThreadProject?.trackedFolders?.length ?? 0) > 0,
+    projectKind: selectedThreadProject?.kind,
     gitStatus: gitStatus.data,
     gitOperationLabel: gitState.gitOperationLabel,
     canOpenTerminal:

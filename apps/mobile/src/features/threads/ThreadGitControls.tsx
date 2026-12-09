@@ -7,6 +7,7 @@ import {
   AuthSourceControlWriteScope,
   EnvironmentId,
   type GitRunStackedActionResult,
+  type ProjectKind,
   type ProjectScript,
   ThreadId,
   type ThreadPullRequestLink,
@@ -55,6 +56,8 @@ export type ThreadGitMenuProps = {
   readonly hasThread?: boolean;
   /** The project tracks repositories besides its folder, which then need not be one itself. */
   readonly tracksRepositories?: boolean;
+  /** A work project's thread has no Git changes to review, so the review entry is hidden. */
+  readonly projectKind?: ProjectKind | undefined;
   readonly gitStatus: VcsStatusResult | null;
   readonly gitOperationLabel: string | null;
   readonly onOpenFilesInspector?: () => void;
@@ -263,6 +266,7 @@ function useThreadGitControlModel(props: ThreadGitMenuProps) {
   };
 
   const openReview = () => {
+    if (props.projectKind === "work") return;
     navigation.navigate("ThreadReview", {
       environmentId: EnvironmentId.make(String(environmentId)),
       threadId: ThreadId.make(String(threadId)),
@@ -403,19 +407,23 @@ export function useThreadGitMenuDefinition(props: ThreadGitMenuProps): AppBarMen
             },
           ]
         : []),
-      {
-        id: "git-review",
-        title: gt`Review changes`,
-        icon: "text.bubble",
-        disabled: !(model.isRepo || repositoriesOnly) || props.hasThread === false,
-        subtitle:
-          props.hasThread === false
-            ? gt`Available after the first message`
-            : repositoriesOnly
-              ? gt`Turn diffs`
-              : gt`Turn diffs and worktree changes`,
-        onPress: model.openReview,
-      },
+      ...(props.projectKind === "work"
+        ? []
+        : [
+            {
+              id: "git-review",
+              title: gt`Review changes`,
+              icon: "text.bubble" as const,
+              disabled: !(model.isRepo || repositoriesOnly) || props.hasThread === false,
+              subtitle:
+                props.hasThread === false
+                  ? gt`Available after the first message`
+                  : repositoriesOnly
+                    ? gt`Turn diffs`
+                    : gt`Turn diffs and worktree changes`,
+              onPress: model.openReview,
+            },
+          ]),
       ...(props.onMergeBack
         ? [
             {

@@ -1545,9 +1545,10 @@
       "dependsOn": [
         "T1.26"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 25,
-      "flags": []
+      "flags": [],
+      "note": "Mobile RN: ThreadGitMenuProps.projectKind; thread work tidak menampilkan item Review changes dan openReview no-op; diteruskan dari ThreadRouteScreen/DraftThreadHeader/review header."
     },
     {
       "id": "T1.50",

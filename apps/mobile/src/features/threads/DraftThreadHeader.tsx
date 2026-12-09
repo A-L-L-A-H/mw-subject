@@ -61,6 +61,7 @@ export function DraftThreadHeader(props: {
         threadId: props.thread.id,
         hasThread: false,
         tracksRepositories: (props.project.trackedFolders?.length ?? 0) > 0,
+        projectKind: props.project.kind,
         currentBranch: props.thread.branch,
         gitStatus: status.data,
         gitOperationLabel: vcsActionLabelText(progress, messages),
