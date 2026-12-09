@@ -727,9 +727,10 @@
       "dependsOn": [
         "T1.15"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 15,
-      "flags": []
+      "flags": [],
+      "note": "Perubahan kind ditolak oleh ProjectCommandInvariantError di planProjectCommand (pesan: 'Project kind cannot be changed after creation.'); nilai sama = no-op. Menggunakan error domain yang sudah ada, bukan membuat ProjectMutationError baru."
     },
     {
       "id": "T1.18",
