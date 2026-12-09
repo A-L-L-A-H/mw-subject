@@ -1806,9 +1806,10 @@
       "dependsOn": [
         "T1.40"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 60,
-      "flags": []
+      "flags": [],
+      "note": "DocumentsPanel: list docs/*.md via projects.searchEntries (kind file, filter docs/ + .md), judul dari nama file, klik memilih dokumen; terpasang di permukaan work panel kanan di atas WorkspaceFilesPanel."
     },
     {
       "id": "T2.03",

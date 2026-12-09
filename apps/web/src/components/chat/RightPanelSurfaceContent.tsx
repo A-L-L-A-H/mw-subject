@@ -53,6 +53,11 @@ const WorkspaceFilesPanel = lazy(() =>
     default: module.WorkspaceFilesPanel,
   })),
 );
+const DocumentsPanel = lazy(() =>
+  import("../work/DocumentsPanel").then((module) => ({
+    default: module.DocumentsPanel,
+  })),
+);
 const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequestDetailPanel));
 const IssueDetailPanel = lazy(() => trackRequiredChunkLoad(loadIssueDetailPanel));
 const ThreadPullRequestsPanel = lazy(() => trackRequiredChunkLoad(loadThreadPullRequestsPanel));
@@ -320,9 +325,14 @@ export function RightPanelSurfaceContent(props: {
       const files = props.files;
       if (surface.kind === "files" && files.projectKind === "work" && files.workspaceRoot) {
         return (
-          <Suspense fallback={null}>
-            <WorkspaceFilesPanel environmentId={props.environmentId} cwd={files.workspaceRoot} />
-          </Suspense>
+          <div className="flex min-h-0 flex-1 flex-col">
+            <Suspense fallback={null}>
+              <div className="shrink-0 border-b border-border">
+                <DocumentsPanel environmentId={props.environmentId} cwd={files.workspaceRoot} />
+              </div>
+              <WorkspaceFilesPanel environmentId={props.environmentId} cwd={files.workspaceRoot} />
+            </Suspense>
+          </div>
         );
       }
       const attachment = surface.kind === "file" ? surface.attachment : undefined;
