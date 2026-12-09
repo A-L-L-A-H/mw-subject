@@ -106,11 +106,14 @@ function ThreadWorkspaceDialog({ request }: { readonly request: ThreadWorkspaceD
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
   const query = foldSearchText(search.trim());
+  const isWorkThread = current?.kind === "work";
   const projects = useProjects().filter(
     (project) =>
       project.environmentId === thread.environmentId &&
       !project.archivedAt &&
       !project.isScratch &&
+      // A work thread only moves between plain-folder work projects, never into a checkout.
+      (!isWorkThread || project.kind === "work") &&
       (project.id !== shell?.projectId || shell.worktreePath !== null) &&
       (query === "" ||
         foldSearchText(project.title).includes(query) ||
@@ -211,6 +214,14 @@ function ThreadWorkspaceDialog({ request }: { readonly request: ThreadWorkspaceD
                   <T>Current folder</T>
                 </div>
                 <code className="block break-all text-xs text-muted-foreground">{source}</code>
+                {isWorkThread ? (
+                  <p className="text-xs text-muted-foreground">
+                    <T>
+                      Work projects use this folder directly. There is no branch or worktree to
+                      move with the thread.
+                    </T>
+                  </p>
+                ) : null}
               </div>
             ) : null}
             {mode === "project" && (projects.length > 0 || showScratch) ? (
