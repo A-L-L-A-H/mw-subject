@@ -99,6 +99,11 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
         <span className="min-w-0 flex-1 truncate text-sm font-medium text-sidebar-foreground/90">
           {group.displayName}
         </span>
+        {group.memberProjects.some((member) => member.kind === "work") ? (
+          <span className="shrink-0 rounded-full border border-sidebar-border px-1.5 py-px text-[10px] leading-4 text-sidebar-muted-foreground">
+            {gt`Work`}
+          </span>
+        ) : null}
         {dot ? (
           <span className={cn("size-1.5 shrink-0 rounded-full", FOLDER_DOT_CLASS_NAME[dot])}>
             <span className="sr-only">{m(FOLDER_DOT_LABEL[dot])}</span>
