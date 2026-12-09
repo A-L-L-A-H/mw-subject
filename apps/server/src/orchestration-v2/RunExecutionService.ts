@@ -34,6 +34,7 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
@@ -59,6 +60,8 @@ import {
 } from "@t3tools/provider-core/server/failure";
 import { makeInterruptResultTurnItem } from "./runInterruptResult.ts";
 import * as RunFinalizationService from "./RunFinalizationService.ts";
+import * as ProjectStore from "./ProjectStore.ts";
+import { workPersonaContextEntry } from "./ProjectPersona.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import * as TurnItemPositionStore from "./TurnItemPositionStore.ts";
 import { userFacingDatabaseErrorMessage } from "./UserFacingErrors.ts";
@@ -2296,10 +2299,21 @@ export const layer: Layer.Layer<
           }),
         );
         yield* touchMcpCredential;
-        const appContext = yield* McpAppModelContext.forProvider(
-          mcpAppModelContext,
-          input.run.threadId,
-        );
+        const appContext = yield* Effect.gen(function* () {
+          const entries = yield* McpAppModelContext.forProvider(
+            mcpAppModelContext,
+            input.run.threadId,
+          );
+          // A work project's persona steers every turn; without a project store it is skipped.
+          const projectStore = yield* Effect.serviceOption(ProjectStore.ProjectStoreV2);
+          if (Option.isNone(projectStore)) return entries;
+          const project = yield* projectStore.value
+            .get(input.appThread.projectId)
+            .pipe(Effect.catchCause(() => Effect.succeedNone));
+          if (Option.isNone(project)) return entries;
+          const personaEntry = workPersonaContextEntry(project.value);
+          return personaEntry === undefined ? entries : [...entries, personaEntry];
+        });
         const turnInput = {
           appThread: input.appThread,
           threadId: input.run.threadId,

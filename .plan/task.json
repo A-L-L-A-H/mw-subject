@@ -2087,9 +2087,10 @@
       "dependsOn": [
         "T1.07"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 120,
-      "flags": []
+      "flags": [],
+      "note": "Field persona opsional (default/research/writer/planner) di contracts+shell wire+event, migration 136, store/commands/service/mutation; prompt persona disuntikkan sebagai appContext entry t3_work_persona di RunExecutionService (hanya work project); UI Select persona di ProjectSettingsPanel (work saja) + resolver web; tes: shell wire 8, ProjectPersona, settings logic+browser 22, typecheck server/web/mobile hijau, i18n hijau."
     },
     {
       "id": "T3.04",

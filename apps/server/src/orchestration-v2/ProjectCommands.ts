@@ -5,6 +5,7 @@ import {
   type ModelSelection,
   type ProjectIconOverride,
   type ProjectKind,
+  type ProjectPersona,
   ProjectId,
   type ProjectScript,
   type ProjectTrackedFolder,
@@ -26,6 +27,7 @@ export interface ProjectCreateCommand {
   readonly title: string;
   readonly workspaceRoot: string;
   readonly kind?: ProjectKind;
+  readonly persona?: ProjectPersona;
   readonly defaultModelSelection?: ModelSelection | null;
   readonly scripts?: ReadonlyArray<ProjectScript>;
   readonly trackedFolders?: ReadonlyArray<ProjectTrackedFolder>;
@@ -38,6 +40,7 @@ export interface ProjectMetaUpdateCommand {
   readonly title?: string;
   readonly workspaceRoot?: string;
   readonly kind?: ProjectKind;
+  readonly persona?: ProjectPersona;
   readonly defaultModelSelection?: ModelSelection | null;
   readonly defaultThreadEnvMode?: ThreadEnvMode | null;
   readonly autoPull?: boolean;
@@ -184,6 +187,7 @@ export function planProjectCommand(input: {
           title: command.title,
           workspaceRoot: command.workspaceRoot,
           kind: command.kind ?? "code",
+          ...(command.persona === undefined ? {} : { persona: command.persona }),
           defaultModelSelection: command.defaultModelSelection ?? null,
           faviconPath: null,
           projectIcon: null,
@@ -234,6 +238,7 @@ export function planProjectCommand(input: {
           ...(command.defaultThreadEnvMode === undefined
             ? {}
             : { defaultThreadEnvMode: command.defaultThreadEnvMode }),
+          ...(command.persona === undefined ? {} : { persona: command.persona }),
           ...(command.autoPull === undefined ? {} : { autoPull: command.autoPull }),
           ...(command.faviconPath === undefined ? {} : { faviconPath: command.faviconPath }),
           ...(command.projectIcon === undefined ? {} : { projectIcon: command.projectIcon }),

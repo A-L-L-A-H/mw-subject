@@ -224,6 +224,8 @@ export const make = Effect.gen(function* () {
     id: row.projectId,
     title: row.title,
     workspaceRoot: row.workspaceRoot,
+    kind: row.kind,
+    ...(row.persona === undefined || row.persona === null ? {} : { persona: row.persona }),
     repositoryIdentity: enrichment?.repositoryIdentity ?? null,
     faviconPath: row.faviconPath ?? enrichment?.faviconPath ?? null,
     defaultModelSelection: row.defaultModelSelection,
@@ -649,6 +651,7 @@ export const make = Effect.gen(function* () {
           title: input.title,
           workspaceRoot,
           ...(input.kind === undefined ? {} : { kind: input.kind }),
+          ...(input.persona === undefined ? {} : { persona: input.persona }),
           ...(input.defaultModelSelection === undefined
             ? {}
             : { defaultModelSelection: input.defaultModelSelection }),
@@ -692,6 +695,7 @@ export const make = Effect.gen(function* () {
         projectId: input.projectId,
         ...(input.title === undefined ? {} : { title: input.title }),
         ...(input.kind === undefined ? {} : { kind: input.kind }),
+        ...(input.persona === undefined ? {} : { persona: input.persona }),
         ...(workspaceRoot === previousRoot ? {} : { workspaceRoot }),
         ...(input.defaultModelSelection === undefined
           ? {}

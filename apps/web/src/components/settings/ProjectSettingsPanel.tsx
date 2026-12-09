@@ -7,7 +7,11 @@ import { useEnvironmentsWithScope } from "../../state/session";
 import { mapAtomCommandResult, settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { planProjectRemoval } from "@t3tools/client-runtime/state/projects";
-import { type EnvironmentId, type SidebarProjectGroupingMode } from "@t3tools/contracts";
+import {
+  type EnvironmentId,
+  type ProjectPersona,
+  type SidebarProjectGroupingMode,
+} from "@t3tools/contracts";
 import {
   checkProjectAccess,
   reportProjectFailure,
@@ -60,6 +64,7 @@ import {
   hasDefaultProjectIcon,
   projectGroupTitleNeedsUpdate,
   resolveProjectKind,
+  resolveProjectPersona,
   SCRATCH_PROJECT_TITLE,
   scopeProjectSettingsGroup,
 } from "./ProjectSettingsPanel.logic";
@@ -609,6 +614,52 @@ function ProjectDetail({
               </span>
             }
           />
+          {resolveProjectKind(group.memberProjects[0]) === "work" ? (
+            <SettingsRow
+              title={gt`Persona`}
+              description={gt`Steers how threads in this work project start. Default adds no guidance.`}
+              control={
+                <Select
+                  value={resolveProjectPersona(group.memberProjects[0])}
+                  disabled={!canEditGroup}
+                  onValueChange={(value) => {
+                    if (value === null) return;
+                    void updateAllMembers(
+                      { persona: value as ProjectPersona },
+                      gt`Failed to update project persona`,
+                    );
+                  }}
+                >
+                  <SelectTrigger aria-label={gt`Project persona`} size="sm" className="w-40">
+                    <SelectValue>
+                      {
+                        {
+                          default: gt`Default`,
+                          research: gt`Research`,
+                          writer: gt`Writer`,
+                          planner: gt`Planner`,
+                        }[resolveProjectPersona(group.memberProjects[0])]
+                      }
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectPopup>
+                    <SelectItem value="default">
+                      <T>Default</T>
+                    </SelectItem>
+                    <SelectItem value="research">
+                      <T>Research</T>
+                    </SelectItem>
+                    <SelectItem value="writer">
+                      <T>Writer</T>
+                    </SelectItem>
+                    <SelectItem value="planner">
+                      <T>Planner</T>
+                    </SelectItem>
+                  </SelectPopup>
+                </Select>
+              }
+            />
+          ) : null}
           <SettingsRow
             title={gt`Project icon`}
             description={

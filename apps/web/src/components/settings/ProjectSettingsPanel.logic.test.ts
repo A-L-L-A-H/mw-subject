@@ -4,7 +4,7 @@ import { planProjectRemoval } from "@t3tools/client-runtime/state/projects";
 
 import { buildSidebarProjectSnapshots } from "../../sidebarProjectGrouping";
 import type { Project } from "../../types";
-import { scopeProjectSettingsGroup } from "./ProjectSettingsPanel.logic";
+import { resolveProjectPersona, scopeProjectSettingsGroup } from "./ProjectSettingsPanel.logic";
 
 const localEnvironmentId = EnvironmentId.make("local");
 const remoteEnvironmentId = EnvironmentId.make("remote");
@@ -136,5 +136,17 @@ describe("project removal confirmation", () => {
     expect(plan.confirmationMessage).toBe(
       'Remove checkout "Repo" and delete its 1 thread?\nPath: /work/repo\nEnvironment: Local\nThose threads and any archived threads are deleted from T3 Code. Provider sessions are kept.\nOther entries in this grouped project are unaffected.\nThis action cannot be undone.',
     );
+  });
+});
+
+describe("resolveProjectPersona", () => {
+  it("passes through known personas and defaults everything else", () => {
+    expect(resolveProjectPersona({ persona: "research" })).toBe("research");
+    expect(resolveProjectPersona({ persona: "writer" })).toBe("writer");
+    expect(resolveProjectPersona({ persona: "planner" })).toBe("planner");
+    expect(resolveProjectPersona({ persona: "default" })).toBe("default");
+    expect(resolveProjectPersona({ persona: undefined })).toBe("default");
+    expect(resolveProjectPersona(null)).toBe("default");
+    expect(resolveProjectPersona(undefined)).toBe("default");
   });
 });

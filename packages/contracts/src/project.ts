@@ -22,6 +22,10 @@ import {
 export const ProjectKind = Schema.Literals(["code", "work"]);
 export type ProjectKind = typeof ProjectKind.Type;
 
+// The working style a work project's threads start with; absent or "default" adds no guidance.
+export const ProjectPersona = Schema.Literals(["default", "research", "writer", "planner"]);
+export type ProjectPersona = typeof ProjectPersona.Type;
+
 const PROJECT_SEARCH_ENTRIES_MAX_LIMIT = 200;
 const PROJECT_SEARCH_CONTENTS_MAX_LIMIT = 500;
 export const PROJECT_SEARCH_CONTENTS_QUERY_MAX_LENGTH = 256;
@@ -188,6 +192,8 @@ export const Project = Schema.Struct({
   workspaceRoot: TrimmedNonEmptyString,
   // Absent on older servers; a missing value means a code project.
   kind: Schema.optional(ProjectKind),
+  // Absent on older servers; a missing value means the default persona.
+  persona: Schema.optional(ProjectPersona),
   repositoryIdentity: Schema.optional(Schema.NullOr(RepositoryIdentity)),
   faviconPath: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
   projectIcon: Schema.optional(Schema.NullOr(ReceivedProjectIcon)),
@@ -216,6 +222,7 @@ export const ProjectCreatePayload = Schema.Struct({
   title: TrimmedNonEmptyString,
   workspaceRoot: TrimmedNonEmptyString,
   kind: Schema.optional(ProjectKind),
+  persona: Schema.optional(ProjectPersona),
   createWorkspaceRootIfMissing: Schema.optional(Schema.Boolean),
   defaultModelSelection: Schema.optional(Schema.NullOr(ModelSelection)),
   scripts: Schema.optional(Schema.Array(ProjectScript)),
@@ -227,6 +234,7 @@ export const ProjectUpdatePayload = Schema.Struct({
   title: Schema.optional(TrimmedNonEmptyString),
   workspaceRoot: Schema.optional(TrimmedNonEmptyString),
   kind: Schema.optional(ProjectKind),
+  persona: Schema.optional(ProjectPersona),
   defaultModelSelection: Schema.optional(Schema.NullOr(ModelSelection)),
   autoPull: Schema.optional(Schema.Boolean),
   projectIcon: Schema.optional(Schema.NullOr(ProjectIconOverride)),

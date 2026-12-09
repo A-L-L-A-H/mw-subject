@@ -47,6 +47,16 @@ export function resolveProjectKind(
   return project?.kind === "work" ? "work" : "code";
 }
 
+/** A missing persona means the default (older servers send no persona). */
+export function resolveProjectPersona(
+  project: Pick<Project, "persona"> | null | undefined,
+): "default" | "research" | "writer" | "planner" {
+  const persona = project?.persona;
+  return persona === "research" || persona === "writer" || persona === "planner"
+    ? persona
+    : "default";
+}
+
 export function defaultProjectIcon(project: Pick<Project, "isScratch">) {
   return { faviconPath: null, projectIcon: project.isScratch ? SCRATCH_PROJECT_ICON : null };
 }

@@ -18,6 +18,7 @@ export const projectMutationOperation = Effect.fn("projectMutationOperation")(fu
         title: mutation.title,
         workspaceRoot: mutation.workspaceRoot,
         ...(mutation.kind === undefined ? {} : { kind: mutation.kind }),
+        ...(mutation.persona === undefined ? {} : { persona: mutation.persona }),
         ...(mutation.createWorkspaceRootIfMissing === undefined
           ? {}
           : { createWorkspaceRootIfMissing: mutation.createWorkspaceRootIfMissing }),
@@ -36,6 +37,7 @@ export const projectMutationOperation = Effect.fn("projectMutationOperation")(fu
         projectId: mutation.projectId,
         ...(mutation.title === undefined ? {} : { title: mutation.title }),
         ...(mutation.kind === undefined ? {} : { kind: mutation.kind }),
+        ...(mutation.persona === undefined ? {} : { persona: mutation.persona }),
         ...(mutation.workspaceRoot === undefined ? {} : { workspaceRoot: mutation.workspaceRoot }),
         ...(mutation.defaultModelSelection === undefined
           ? {}
