@@ -1393,9 +1393,10 @@
       "dependsOn": [
         "T1.26"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 30,
-      "flags": []
+      "flags": [],
+      "note": "Picker mobile-nitro tampilkan marker Work untuk project kind work (isWorkProject); work project tetap bisa dipilih sebagai target draft."
     },
     {
       "id": "T1.44",

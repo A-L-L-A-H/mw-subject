@@ -10,7 +10,7 @@ import {
   isRepositoryRootProject,
   pickableProjectGroups,
 } from "@t3tools/client-runtime/state/project-grouping";
-import { isScratchProject } from "@t3tools/client-runtime/state/projects";
+import { isScratchProject, isWorkProject } from "@t3tools/client-runtime/state/projects";
 import {
   isAtomCommandInterrupted,
   runAtomCommand,
@@ -79,6 +79,8 @@ function PickerRow(props: {
   readonly leading: React.ReactNode;
   readonly title: string;
   readonly subtitle: string;
+  /** Small kind marker (“Work”) shown before the chevron for work projects. */
+  readonly trailingMarker?: string;
   readonly disabled?: boolean;
   readonly onPress: () => void;
 }) {
@@ -119,6 +121,11 @@ function PickerRow(props: {
           {middleEllipsis(props.subtitle)}
         </Text>
       </View>
+      {props.trailingMarker === undefined ? null : (
+        <Text fontSize={11} fontWeight="bold" color={theme.muted} numberOfLines={1}>
+          {props.trailingMarker}
+        </Text>
+      )}
       <Icon name="chevron.right" size={12} color={theme.chevron} />
     </View>
   );
@@ -321,6 +328,7 @@ function ProjectPicker(props: { readonly draft: NewChatDraft }) {
                         )
                       : project.workspaceRoot
                   }
+                  {...(isWorkProject(project) ? { trailingMarker: m(msg("Work")) } : {})}
                   onPress={() => choose(project)}
                 />
               );
