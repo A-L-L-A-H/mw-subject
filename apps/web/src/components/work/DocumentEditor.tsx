@@ -8,6 +8,7 @@ import { m } from "~/i18n/messages";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { projectEnvironment } from "~/state/projects";
 import { Button } from "../ui/button";
+import { parseTasks, setTaskDone } from "./tasks.md";
 
 /**
  * Markdown editor for one work document. Saving re-reads the file first: if it
@@ -57,7 +58,7 @@ export function DocumentEditor(props: {
 
   const isDirty = contents !== null && draft !== baseline.current;
 
-  const write = async () => {
+  const write = async (text: string = draft) => {
     setSaving(true);
     setError(null);
     const result = await runAtomCommand(
@@ -65,7 +66,7 @@ export function DocumentEditor(props: {
       projectEnvironment.writeFile,
       {
         environmentId: props.environmentId,
-        input: { cwd: props.cwd, relativePath: props.path, contents: draft },
+        input: { cwd: props.cwd, relativePath: props.path, contents: text },
       },
       { reportFailure: false },
     );
@@ -74,14 +75,14 @@ export function DocumentEditor(props: {
       setError(thrownErrorMessage(result.cause, m) ?? m(msg("Could not save this document.")));
       return;
     }
-    baseline.current = draft;
-    setContents(draft);
+    baseline.current = text;
+    setContents(text);
     setConflict(null);
     props.onSaved?.();
   };
 
-  const save = async () => {
-    if (saving || !isDirty) return;
+  const save = async (text: string = draft) => {
+    if (saving) return;
     // Re-read before writing so an edit made since opening is not silently lost.
     const result = await executeAtomQuery(
       appAtomRegistry,
@@ -96,12 +97,22 @@ export function DocumentEditor(props: {
       return;
     }
     const onDisk = result.value.contents;
-    if (onDisk !== baseline.current && onDisk !== draft) {
+    if (onDisk !== baseline.current && onDisk !== text) {
       baseline.current = onDisk;
       setConflict(onDisk);
       return;
     }
-    await write();
+    await write(text);
+  };
+
+  const isTasksDocument = props.path === "docs/tasks.md";
+  const tasks = isTasksDocument && contents !== null ? parseTasks(draft) : null;
+
+  const toggleTask = (index: number, done: boolean) => {
+    const next = setTaskDone(draft, index, done);
+    if (next === draft) return;
+    setDraft(next);
+    void save(next);
   };
 
   return (
@@ -129,14 +140,34 @@ export function DocumentEditor(props: {
           <T>Loading document...</T>
         </p>
       ) : (
-        <textarea
-          aria-label={m(msg("Document contents"))}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          rows={12}
-          spellCheck={false}
-          className="max-h-80 min-h-24 w-full resize-y bg-transparent px-3 py-2 font-mono text-sm outline-none"
-        />
+        <>
+          {tasks !== null && tasks.length > 0 ? (
+            <ul className="space-y-1 px-3 py-2">
+              {tasks.map((task, index) => (
+                <li key={index} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={task.done}
+                    disabled={saving}
+                    onChange={(event) => toggleTask(index, event.target.checked)}
+                    aria-label={task.text}
+                  />
+                  <span className={task.done ? "text-muted-foreground line-through" : undefined}>
+                    {task.text}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <textarea
+            aria-label={m(msg("Document contents"))}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            rows={12}
+            spellCheck={false}
+            className="max-h-80 min-h-24 w-full resize-y bg-transparent px-3 py-2 font-mono text-sm outline-none"
+          />
+        </>
       )}
       {conflict !== null ? (
         <div role="alertdialog" aria-label={m(msg("This document changed on disk"))} className="space-y-2 border-t border-border px-3 py-2">

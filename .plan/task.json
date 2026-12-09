@@ -1858,9 +1858,10 @@
       "dependsOn": [
         "T2.03"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 45,
-      "flags": []
+      "flags": [],
+      "note": "Parser tasks.md murni (parseTasks/setTaskDone, round-trip teruji 6 test); DocumentEditor menampilkan checkbox untuk docs/tasks.md dan toggle langsung menulis via writeFile dengan guard overwrite yang sama."
     },
     {
       "id": "T2.05",
