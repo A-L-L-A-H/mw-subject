@@ -2010,11 +2010,12 @@
       "dependsOn": [
         "T2.03"
       ],
-      "status": "pending",
+      "status": "blocked",
       "estimateMin": 60,
       "flags": [
         "apiKey"
-      ]
+      ],
+      "note": "apiKey tidak tersedia: tidak ada .env root, ANTHROPIC_API_KEY/OPENAI_API_KEY unset (evals/mcp-tool-use butuh ANTHROPIC_API_KEY). Bukti di .plan/findings-phase2.md. F2 tidak mengubah teks MCP."
     },
     {
       "id": "T3.01",
