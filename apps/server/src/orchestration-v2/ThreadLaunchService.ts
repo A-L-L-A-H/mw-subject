@@ -469,6 +469,13 @@ const make = Effect.gen(function* () {
   )(function* (input) {
     const strategy = input.workspaceStrategy;
     if (strategy.type !== "worktree") return;
+    const workProject = yield* projects
+      .getById(input.projectId)
+      .pipe(
+        Effect.map((project) => Option.isSome(project) && project.value.kind === "work"),
+        Effect.orElseSucceed(() => false),
+      );
+    if (workProject) return;
     const commandId = input.commandId;
     const [isScratch, receipt, projectOption] = yield* Effect.all(
       [
