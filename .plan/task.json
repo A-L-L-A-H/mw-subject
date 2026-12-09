@@ -1,0 +1,1608 @@
+{
+  "version": 1,
+  "plan": {
+    "file": ".plan/work-mode-plan.md",
+    "root": "/opt/repository/mw-subject",
+    "generated": "2026-12-09",
+    "note": "Setiap task punya planRef -> bagian di work-mode-plan.md. Baca bagian itu sebelum eksekusi."
+  },
+  "conventions": {
+    "loop": "1) Pilih task pertama berstatus pending yang dependsOn-nya semua done. 2) Baca planRef + files + steps. 3) Eksekusi. 4) Jalankan verify. 5) Pass -> done; gagal -> perbaiki lalu ulangi maks 3x; masih gagal -> blocked + catatan error. 6) Ulangi sampai tidak ada task yang bisa jalan.",
+    "statuses": ["pending", "in_progress", "done", "blocked", "skipped"],
+    "maxRetries": 3,
+    "flags": {
+      "runtime": "Butuh server/dev berjalan atau client nyata; agent murah boleh skip dan catat blocked.",
+      "provider": "Butuh provider asli (Claude/Codex/OpenCode) ter-login.",
+      "apiKey": "Butuh API key di .env root; jangan pernah print key.",
+      "manual": "Butuh keputusan manusia; jangan ditebak."
+    },
+    "rules": [
+      "Repo root: /opt/repository/mw-subject. Semua path di bawah ini relatif ke root itu.",
+      "Jika perintah `vp` tidak ada: cek marker .t3/setup-* ; kalau tidak ada, jalankan `vp i` (jangan concurrent). Lihat docs/operations/00_development.md.",
+      "Iterasi: `vp test run <file>` untuk test, `vp run --filter <pkg> typecheck` untuk typecheck.",
+      "Sebelum push/akhir rangkaian: `vp run check:changed`. JANGAN repo-wide `vp check` / `vp run -r test` / `vp run -r typecheck`.",
+      "Jangan pernah membuat PR kecuali diminta eksplisit.",
+      "Jangan sentuh data live: ~/.t3/userdata jangan dibuka read-write.",
+      "Semua field baru wajib optional + default 'code' (kompatibilitas wire).",
+      "Semua perubahan perilaku wajib diguard kind === 'work'; coding mode harus identik dengan sebelumnya.",
+      "Setiap task yang menambah copy UI harus menjalankan i18n generate + check di task i18n terkait.",
+      "Jika menambah/mengubah teks yang dilihat model (tool description, instruksi agent), tandai task evals terkait."
+    ]
+  },
+  "phases": [
+    {
+      "id": "F0",
+      "title": "Spike & validasi non-Git",
+      "planRef": "§4/Fase 0",
+      "goal": "Buktikan asumsi: project non-Git + thread root jalan end-to-end tanpa error Git.",
+      "exitCriteria": "findings-phase0.md ada + tabel guard lengkap + keputusan D1 dikonfirmasi."
+    },
+    {
+      "id": "F1",
+      "title": "Mode dasar / MVP work project",
+      "planRef": "§4/Fase 1",
+      "goal": "kind 'code'|'work' di project + create work project tanpa git + UI sembunyikan Git/PR/diff + i18n + docs + tests.",
+      "exitCriteria": "DoD: buat work project -> thread jalan -> agent baca/tulis file -> nol error Git -> UI tanpa branch/PR/diff -> coding mode tidak berubah -> check:changed hijau."
+    },
+    {
+      "id": "F2",
+      "title": "Artefak: dokumen & checklist",
+      "planRef": "§4/Fase 2",
+      "goal": "Panel dokumen markdown + checklist + snapshot/restore versioning.",
+      "exitCriteria": "Buat dokumen -> agent edit -> restore snapshot bekerja; tests hijau."
+    },
+    {
+      "id": "F3",
+      "title": "Work tools & integrasi",
+      "planRef": "§4/Fase 3",
+      "goal": "Research tools via MCP, persona project, scheduled tasks UI, evals.",
+      "exitCriteria": "Persona + research jalan; evals mcp-tool-use & thread-titles tidak regres."
+    },
+    {
+      "id": "F4",
+      "title": "Sharing & kolaborasi",
+      "planRef": "§4/Fase 4",
+      "goal": "Guest link artifact + komentar (opsional, hanya bila diminta).",
+      "exitCriteria": "Share artefak via guest link berfungsi."
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T0.01",
+      "phase": "F0",
+      "planRef": "§4/Fase 0 item 1",
+      "layer": "spike",
+      "title": "Buat project non-Git via projects.mutate lalu launch thread strategi root",
+      "files": [],
+      "steps": [
+        "Jalankan server dev (lihat docs/operations/00_development.md).",
+        "Dari client/RPC, panggil projects.mutate tipe project.create dengan workspaceRoot folder kosong tanpa git (createWorkspaceRootIfMissing: true).",
+        "Launch thread dengan workspaceStrategy {type: 'root'} pada project itu.",
+        "Catat SEMUA error/warning di .plan/findings-phase0.md bagian 'launch'."
+      ],
+      "acceptance": ["Thread terbentuk dan bisa menerima pesan", "findings-phase0.md terisi"],
+      "verify": "test -s .plan/findings-phase0.md",
+      "dependsOn": [],
+      "status": "pending",
+      "estimateMin": 45,
+      "flags": ["runtime"]
+    },
+    {
+      "id": "T0.02",
+      "phase": "F0",
+      "planRef": "§4/Fase 0 item 2a",
+      "layer": "spike",
+      "title": "Satu turn penuh Claude di folder non-Git",
+      "files": [],
+      "steps": [
+        "Pada thread dari T0.01, pilih provider Claude.",
+        "Kirim prompt satu turn yang menyentuh file (baca + tulis file biasa).",
+        "Catat tool mana yang error keras (turn gagal) vs soft (agent bisa lanjut): git status, git diff, git branch, checkpoint."
+      ],
+      "acceptance": ["Tabel tool Claude ada di findings-phase0.md"],
+      "verify": "grep -q 'Claude' .plan/findings-phase0.md",
+      "dependsOn": ["T0.01"],
+      "status": "pending",
+      "estimateMin": 30,
+      "flags": ["runtime", "provider"]
+    },
+    {
+      "id": "T0.03",
+      "phase": "F0",
+      "planRef": "§4/Fase 0 item 2b",
+      "layer": "spike",
+      "title": "Satu turn penuh Codex di folder non-Git",
+      "files": [],
+      "steps": [
+        "Pada thread yang sama atau thread baru di project non-Git, pilih Codex.",
+        "Kirim prompt satu turn baca+tulis file.",
+        "Catat tool error keras vs soft di findings-phase0.md."
+      ],
+      "acceptance": ["Tabel tool Codex ada di findings-phase0.md"],
+      "verify": "grep -q 'Codex' .plan/findings-phase0.md",
+      "dependsOn": ["T0.01"],
+      "status": "pending",
+      "estimateMin": 30,
+      "flags": ["runtime", "provider"]
+    },
+    {
+      "id": "T0.04",
+      "phase": "F0",
+      "planRef": "§4/Fase 0 item 2c",
+      "layer": "spike",
+      "title": "Satu turn penuh OpenCode di folder non-Git",
+      "files": [],
+      "steps": [
+        "Pada thread di project non-Git, pilih OpenCode.",
+        "Kirim prompt satu turn baca+tulis file.",
+        "Catat tool error keras vs soft di findings-phase0.md."
+      ],
+      "acceptance": ["Tabel tool OpenCode ada di findings-phase0.md"],
+      "verify": "grep -q 'OpenCode' .plan/findings-phase0.md",
+      "dependsOn": ["T0.01"],
+      "status": "pending",
+      "estimateMin": 30,
+      "flags": ["runtime", "provider"]
+    },
+    {
+      "id": "T0.05",
+      "phase": "F0",
+      "planRef": "§4/Fase 0 item 3",
+      "layer": "spike",
+      "title": "Verifikasi checkpoint no-op di folder non-Git",
+      "files": [],
+      "steps": [
+        "Setelah satu turn di project non-Git, cek log server untuk CheckpointService.",
+        "Pastikan TIDAK ada error capture; hanya tidak ada ref yang dibuat.",
+        "Catat bukti (log line) di findings-phase0.md."
+      ],
+      "acceptance": ["Tidak ada error checkpoint; bukti log tersimpan"],
+      "verify": "grep -qi 'checkpoint' .plan/findings-phase0.md",
+      "dependsOn": ["T0.01"],
+      "status": "pending",
+      "estimateMin": 20,
+      "flags": ["runtime"]
+    },
+    {
+      "id": "T0.06",
+      "phase": "F0",
+      "planRef": "§4/Fase 0 item 3",
+      "layer": "spike",
+      "title": "Verifikasi DiffPanel empty state non-repo di web",
+      "files": [],
+      "steps": [
+        "Buka thread di project non-Git lewat web client.",
+        "Buka panel diff; pastikan menampilkan state non-repo (DiffPanel.tsx:1864), bukan crash.",
+        "Screenshot/catatan di findings-phase0.md."
+      ],
+      "acceptance": ["DiffPanel menampilkan empty state, tidak crash"],
+      "verify": "grep -qi 'DiffPanel' .plan/findings-phase0.md",
+      "dependsOn": ["T0.01"],
+      "status": "pending",
+      "estimateMin": 20,
+      "flags": ["runtime"]
+    },
+    {
+      "id": "T0.07",
+      "phase": "F0",
+      "planRef": "§4/Fase 0 item 4",
+      "layer": "spike",
+      "title": "Bandingkan projects.createNew (git init) vs projects.mutate (tanpa init)",
+      "files": [],
+      "steps": [
+        "Buat project via projects.createNew (ManagedProjectFolders.createNamedProject) -> pastikan jadi git repo.",
+        "Buat project via projects.mutate project.create -> pastikan BUKAN git repo.",
+        "Catat beda perilaku UI yang terlihat di findings-phase0.md."
+      ],
+      "acceptance": ["Tabel perbandingan dua jalur ada di findings"],
+      "verify": "grep -q 'createNew' .plan/findings-phase0.md",
+      "dependsOn": ["T0.01"],
+      "status": "pending",
+      "estimateMin": 30,
+      "flags": ["runtime"]
+    },
+    {
+      "id": "T0.08",
+      "phase": "F0",
+      "planRef": "§4/Fase 0 item 5",
+      "layer": "spike",
+      "title": "Cek enrichment repositoryIdentity untuk folder non-repo",
+      "files": ["apps/server/src/project/ProjectEnrichmentService.ts"],
+      "steps": [
+        "Baca ProjectEnrichmentService.ts:91-206.",
+        "Verifikasi folder non-repo menghasilkan repositoryIdentity null (tidak muncul di grouping repo).",
+        "Catat hasil di findings-phase0.md."
+      ],
+      "acceptance": ["Kesimpulan enrichment tertulis"],
+      "verify": "grep -q 'repositoryIdentity' .plan/findings-phase0.md",
+      "dependsOn": [],
+      "status": "pending",
+      "estimateMin": 15,
+      "flags": []
+    },
+    {
+      "id": "T0.09",
+      "phase": "F0",
+      "planRef": "§4/Fase 0 output",
+      "layer": "spike",
+      "title": "Tulis ringkasan findings fase 0 + konfirmasi D1",
+      "files": [".plan/findings-phase0.md"],
+      "steps": [
+        "Kumpulkan hasil T0.01-T0.08 jadi satu ringkasan.",
+        "Tulis tabel guard: titik mana yang harus ditambah guard kind==='work'.",
+        "Konfirmasi atau bantah D1 (folder polos tanpa git init) dengan bukti."
+      ],
+      "acceptance": ["findings-phase0.md lengkap: tabel guard + keputusan D1"],
+      "verify": "grep -q 'D1' .plan/findings-phase0.md",
+      "dependsOn": ["T0.02", "T0.03", "T0.04", "T0.05", "T0.06", "T0.07", "T0.08"],
+      "status": "pending",
+      "estimateMin": 30,
+      "flags": []
+    },
+    {
+      "id": "T1.01",
+      "phase": "F1",
+      "planRef": "§2.1 (ProjectKind baru) / §4 urutan 1",
+      "layer": "contracts",
+      "title": "Definisikan ProjectKind di packages/contracts/src/project.ts",
+      "files": ["packages/contracts/src/project.ts"],
+      "steps": [
+        "Dekat ProjectCreatePayload (~baris 209) tambah: export const ProjectKind = Schema.Literals(['code', 'work']); export type ProjectKind = typeof ProjectKind.Type;",
+        "Ikuti gaya Schema.Literals yang sudah ada di file itu (mis. ProjectEntryKind baris 276).",
+        "Jangan tambah field lain di task ini."
+      ],
+      "acceptance": ["ProjectKind ter-export", "typecheck contracts lolos"],
+      "verify": "vp run --filter @t3tools/contracts typecheck",
+      "dependsOn": [],
+      "status": "pending",
+      "estimateMin": 10,
+      "flags": []
+    },
+    {
+      "id": "T1.02",
+      "phase": "F1",
+      "planRef": "§2.1 ProjectCreatePayload",
+      "layer": "contracts",
+      "title": "Tambah kind optional ke ProjectCreatePayload",
+      "files": ["packages/contracts/src/project.ts"],
+      "steps": [
+        "Di ProjectCreatePayload (baris 209) tambah: kind: Schema.optional(ProjectKind)",
+        "Pastikan import ProjectKind tidak perlu (satu file)."
+      ],
+      "acceptance": ["kind optional ada di ProjectCreatePayload"],
+      "verify": "vp run --filter @t3tools/contracts typecheck",
+      "dependsOn": ["T1.01"],
+      "status": "pending",
+      "estimateMin": 5,
+      "flags": []
+    },
+    {
+      "id": "T1.03",
+      "phase": "F1",
+      "planRef": "§2.1 ProjectUpdatePayload",
+      "layer": "contracts",
+      "title": "Tambah kind optional ke ProjectUpdatePayload",
+      "files": ["packages/contracts/src/project.ts"],
+      "steps": [
+        "Di ProjectUpdatePayload (baris 219) tambah: kind: Schema.optional(ProjectKind)",
+        "Catatan: server akan MENOLAK perubahan kind (keputusan D2, fase 1) - penolakan diimplementasi di server, bukan di schema."
+      ],
+      "acceptance": ["kind optional ada di ProjectUpdatePayload"],
+      "verify": "vp run --filter @t3tools/contracts typecheck",
+      "dependsOn": ["T1.01"],
+      "status": "pending",
+      "estimateMin": 5,
+      "flags": []
+    },
+    {
+      "id": "T1.04",
+      "phase": "F1",
+      "planRef": "§2.1 ProjectCreateNewInput",
+      "layer": "contracts",
+      "title": "Tambah kind optional ke ProjectCreateNewInput",
+      "files": ["packages/contracts/src/project.ts"],
+      "steps": [
+        "Di ProjectCreateNewInput (baris 574) tambah: kind: Schema.optional(ProjectKind)",
+        "Ini dipakai RPC projects.createNew (ws.ts:3914)."
+      ],
+      "acceptance": ["kind optional ada di ProjectCreateNewInput"],
+      "verify": "vp run --filter @t3tools/contracts typecheck",
+      "dependsOn": ["T1.01"],
+      "status": "pending",
+      "estimateMin": 5,
+      "flags": []
+    },
+    {
+      "id": "T1.05",
+      "phase": "F1",
+      "planRef": "§2.1 OrchestrationProjectShell",
+      "layer": "contracts",
+      "title": "Tambah kind optional ke OrchestrationProjectShell",
+      "files": ["packages/contracts/src/orchestrationProject.ts"],
+      "steps": [
+        "Import ProjectKind dari ./project.ts.",
+        "Di OrchestrationProjectShell (baris 9) tambah: kind: Schema.optional(ProjectKind)",
+        "JANGAN sentuh OrchestrationV2ThreadShell atau thread schema lain (keputusan D2)."
+      ],
+      "acceptance": ["kind optional ada di OrchestrationProjectShell", "thread shell tidak berubah"],
+      "verify": "vp run --filter @t3tools/contracts typecheck",
+      "dependsOn": ["T1.01"],
+      "status": "pending",
+      "estimateMin": 10,
+      "flags": []
+    },
+    {
+      "id": "T1.06",
+      "phase": "F1",
+      "planRef": "§2.1 PROJECT_SHELL_WIRE_POLICY / §5 aturan 2",
+      "layer": "contracts",
+      "title": "Tambah entry kind ke PROJECT_SHELL_WIRE_POLICY",
+      "files": ["packages/contracts/src/orchestrationV2ShellWire.ts"],
+      "steps": [
+        "Di PROJECT_SHELL_WIRE_POLICY tambah entry 'kind' mengikuti pola field optional lain di map itu (kemungkinan 'keep').",
+        "JANGAN ubah THREAD_SHELL_WIRE_POLICY (tidak ada field thread baru).",
+        "Test eksakivitas di orchestrationV2ShellWire.test.ts:394-403 akan menuntut entry ini ada."
+      ],
+      "acceptance": ["Entry kind ada di PROJECT_SHELL_WIRE_POLICY"],
+      "verify": "vp test run packages/contracts/src/orchestrationV2ShellWire.test.ts",
+      "dependsOn": ["T1.05"],
+      "status": "pending",
+      "estimateMin": 10,
+      "flags": []
+    },
+    {
+      "id": "T1.07",
+      "phase": "F1",
+      "planRef": "§4 urutan 4",
+      "layer": "contracts",
+      "title": "Jalankan wire test sampai lolos",
+      "files": ["packages/contracts/src/orchestrationV2ShellWire.test.ts"],
+      "steps": [
+        "vp test run packages/contracts/src/orchestrationV2ShellWire.test.ts",
+        "Kalau gagal eksakivitas -> tambah/kurangi entry policy sesuai pesan test.",
+        "Kalau gagal decode payload minimal -> pastikan kind optional + default benar."
+      ],
+      "acceptance": ["Semua test file wire lolos"],
+      "verify": "vp test run packages/contracts/src/orchestrationV2ShellWire.test.ts",
+      "dependsOn": ["T1.06"],
+      "status": "pending",
+      "estimateMin": 15,
+      "flags": []
+    },
+    {
+      "id": "T1.08",
+      "phase": "F1",
+      "planRef": "§4 urutan 4",
+      "layer": "contracts",
+      "title": "Typecheck package contracts",
+      "files": [],
+      "steps": [
+        "vp run --filter @t3tools/contracts typecheck",
+        "Perbaiki error sampai hijau."
+      ],
+      "acceptance": ["Typecheck contracts hijau"],
+      "verify": "vp run --filter @t3tools/contracts typecheck",
+      "dependsOn": ["T1.07"],
+      "status": "pending",
+      "estimateMin": 10,
+      "flags": []
+    },
+    {
+      "id": "T1.09",
+      "phase": "F1",
+      "planRef": "§2.2 Migration / §4 urutan 5",
+      "layer": "server",
+      "title": "Buat migration 134_ProjectKind.ts",
+      "files": ["apps/server/src/persistence/Migrations/134_ProjectKind.ts"],
+      "steps": [
+        "Buat file baru mengikuti pola Migrations/039_ProjectionProjectsDefaultThreadEnvMode.ts:",
+        "PRAGMA table_info(projection_projects), kalau kolom 'kind' belum ada -> ALTER TABLE projection_projects ADD COLUMN kind TEXT NOT NULL DEFAULT 'code'.",
+        "Jangan hardcode nomor 134 bila head sudah berbeda - cek manifest di Migrations.ts (entry terakhir [133, ...]) dan pakai nomor berikutnya."
+      ],
+      "acceptance": ["Migration file ada + idempotent (cek PRAGMA dulu)"],
+      "verify": "test -f apps/server/src/persistence/Migrations/134_ProjectKind.ts && vp run --filter t3 typecheck",
+      "dependsOn": [],
+      "status": "pending",
+      "estimateMin": 20,
+      "flags": []
+    },
+    {
+      "id": "T1.10",
+      "phase": "F1",
+      "planRef": "§2.2 Migration",
+      "layer": "server",
+      "title": "Daftarkan migration ke manifest Migrations.ts",
+      "files": ["apps/server/src/persistence/Migrations.ts"],
+      "steps": [
+        "Tambah import Migration0134 from './Migrations/134_ProjectKind.ts'.",
+        "Tambah entry [134, 'ProjectKind', Migration0134] setelah entry [133, 'StripStoredToolOutputImageBytes', ...] (baris ~282)."
+      ],
+      "acceptance": ["Manifest punya entry 134_ProjectKind"],
+      "verify": "grep -q 'ProjectKind' apps/server/src/persistence/Migrations.ts && vp run --filter t3 typecheck",
+      "dependsOn": ["T1.09"],
+      "status": "pending",
+      "estimateMin": 10,
+      "flags": []
+    },
+    {
+      "id": "T1.11",
+      "phase": "F1",
+      "planRef": "§7 test plan migration",
+      "layer": "server",
+      "title": "Jalankan test migration",
+      "files": ["apps/server/src/persistence/Migrations.test.ts"],
+      "steps": [
+        "vp test run apps/server/src/persistence/Migrations.test.ts",
+        "Perbaiki sampai lolos."
+      ],
+      "acceptance": ["Test migration lolos"],
+      "verify": "vp test run apps/server/src/persistence/Migrations.test.ts",
+      "dependsOn": ["T1.10"],
+      "status": "pending",
+      "estimateMin": 15,
+      "flags": []
+    },
+    {
+      "id": "T1.12",
+      "phase": "F1",
+      "planRef": "§2.2 ProjectRow",
+      "layer": "server",
+      "title": "Tambah kind ke ProjectRow dan ProjectDbRow",
+      "files": ["apps/server/src/orchestration-v2/ProjectStore.ts"],
+      "steps": [
+        "Di ProjectRow (~baris 29) tambah: kind: ProjectKind (atau default 'code' untuk row lama - pakai nilai dari migration DEFAULT 'code', jadi NOT NULL aman).",
+        "Di ProjectDbRow tambah kind sesuai tipe kolom.",
+        "Import ProjectKind dari @t3tools/contracts."
+      ],
+      "acceptance": ["ProjectRow + ProjectDbRow punya kind"],
+      "verify": "vp run --filter t3 typecheck",
+      "dependsOn": ["T1.01"],
+      "status": "pending",
+      "estimateMin": 15,
+      "flags": []
+    },
+    {
+      "id": "T1.13",
+      "phase": "F1",
+      "planRef": "§2.2 ProjectStore SELECT/INSERT/UPDATE",
+      "layer": "server",
+      "title": "Tambah kind ke query SELECT/INSERT/UPDATE ProjectStore",
+      "files": ["apps/server/src/orchestration-v2/ProjectStore.ts"],
+      "steps": [
+        "Cari semua query SQL di ProjectStore.ts yang menyentuh projection_projects (SELECT ... AS 'projectId', INSERT, UPDATE).",
+        "Tambahkan kind AS 'kind' di SELECT, kind di INSERT (nilai command), dan jangan ikut di UPDATE meta (kind immutable fase 1 - lihat T1.17).",
+        "Ikuti gaya kolom yang ada (snake_case di SQL, alias camelCase)."
+      ],
+      "acceptance": ["SELECT/INSERT menyertakan kind"],
+      "verify": "vp run --filter t3 typecheck",
+      "dependsOn": ["T1.12"],
+      "status": "pending",
+      "estimateMin": 25,
+      "flags": []
+    },
+    {
+      "id": "T1.14",
+      "phase": "F1",
+      "planRef": "§2.2 toShell + event project.created",
+      "layer": "server",
+      "title": "Tambah kind ke toShell() dan apply event project.created",
+      "files": ["apps/server/src/orchestration-v2/ProjectStore.ts"],
+      "steps": [
+        "Di toShell (~baris 63) tambah: kind: row.kind.",
+        "Di apply event 'project.created' (~baris 270) baca kind dari payload event (default 'code' kalau tidak ada).",
+        "Pastikan shell yang dikirim ke client menyertakan kind."
+      ],
+      "acceptance": ["toShell menghasilkan kind", "event apply membaca kind"],
+      "verify": "vp run --filter t3 typecheck",
+      "dependsOn": ["T1.12"],
+      "status": "pending",
+      "estimateMin": 20,
+      "flags": []
+    },
+    {
+      "id": "T1.15",
+      "phase": "F1",
+      "planRef": "§2.2 ProjectCommands",
+      "layer": "server",
+      "title": "Tambah kind ke ProjectCreateCommand + tolak ubah kind di meta.update",
+      "files": ["apps/server/src/orchestration-v2/ProjectCommands.ts"],
+      "steps": [
+        "ProjectCreateCommand (baris 22): tambah kind?: ProjectKind.",
+        "ProjectMetaUpdateCommand (baris 35): tambah kind?: ProjectKind (untuk deteksi percobaan ubah).",
+        "planProjectCommand case 'project.create' (baris 166): salin kind ke event project.created (default 'code').",
+        "Case 'project.meta.update': kalau input.kind ada dan berbeda dari state -> tolak dengan ProjectCommandInvariantError (keputusan D2 fase 1: kind immutable)."
+      ],
+      "acceptance": ["kind masuk ke event create", "percobaan ubah kind di meta.update ditolak"],
+      "verify": "vp run --filter t3 typecheck",
+      "dependsOn": ["T1.01"],
+      "status": "pending",
+      "estimateMin": 30,
+      "flags": []
+    },
+    {
+      "id": "T1.16",
+      "phase": "F1",
+      "planRef": "§2.2 ProjectService.create",
+      "layer": "server",
+      "title": "Teruskan kind di ProjectService.create",
+      "files": ["apps/server/src/project/ProjectService.ts"],
+      "steps": [
+        "Di create (~baris 630) teruskan input.kind ke command project.create (spread seperti defaultModelSelection/scripts).",
+        "Jalur ini tidak pernah git init - sudah benar untuk work project."
+      ],
+      "acceptance": ["kind sampai ke command create"],
+      "verify": "vp run --filter t3 typecheck",
+      "dependsOn": ["T1.15"],
+      "status": "pending",
+      "estimateMin": 10,
+      "flags": []
+    },
+    {
+      "id": "T1.17",
+      "phase": "F1",
+      "planRef": "§2.2 ProjectService.update / D2",
+      "layer": "server",
+      "title": "Tolak perubahan kind di ProjectService.update",
+      "files": ["apps/server/src/project/ProjectService.ts"],
+      "steps": [
+        "Di update (~baris 665): kalau input.kind terdefinisi dan berbeda dari existing.kind -> kembalikan ProjectMutationError dengan pesan jelas 'Project kind cannot be changed'.",
+        "Kalau input.kind sama dengan existing -> abaikan (no-op)."
+      ],
+      "acceptance": ["Ubah kind -> error jelas; kind sama -> tidak error"],
+      "verify": "vp run --filter t3 typecheck",
+      "dependsOn": ["T1.15"],
+      "status": "pending",
+      "estimateMin": 15,
+      "flags": []
+    },
+    {
+      "id": "T1.18",
+      "phase": "F1",
+      "planRef": "§2.2 ProjectMutation",
+      "layer": "server",
+      "title": "Teruskan kind di ProjectMutation",
+      "files": ["apps/server/src/project/ProjectMutation.ts"],
+      "steps": [
+        "Di case 'project.create' (baris 14) teruskan mutation.kind (spread condisional seperti field lain).",
+        "Di case 'project.update' (baris 33) teruskan mutation.kind agar server bisa menolak perubahan (T1.17)."
+      ],
+      "acceptance": ["kind diteruskan create dan update"],
+      "verify": "vp run --filter t3 typecheck",
+      "dependsOn": ["T1.16", "T1.17"],
+      "status": "pending",
+      "estimateMin": 10,
+      "flags": []
+    },
+    {
+      "id": "T1.19",
+      "phase": "F1",
+      "planRef": "§2.2 createNamedProject / D1",
+      "layer": "server",
+      "title": "createNamedProject: skip git init untuk kind work",
+      "files": ["apps/server/src/project/ManagedProjectFolders.ts"],
+      "steps": [
+        "createNamedProject (baris 490): tambah kind ke input.",
+        "Kalau kind === 'work': JANGAN panggil scaffoldRepository (baris 446). Ganti dengan: mkdir folder, tulis docs/README.md (template singkat), dan assets/icon.svg opsional - TANPA git init dan TANPA commit.",
+        "Kalau kind undefined/'code': perilaku lama persis (scaffoldRepository).",
+        "Hasil create tetap mengembalikan projectId + workspaceRoot seperti biasa."
+      ],
+      "acceptance": ["Project work: folder ada, docs/README.md ada, BUKAN git repo", "Project code: tetap git init seperti sebelumnya"],
+      "verify": "vp run --filter t3 typecheck",
+      "dependsOn": ["T1.01"],
+      "status": "pending",
+      "estimateMin": 30,
+      "flags": []
+    },
+    {
+      "id": "T1.20",
+      "phase": "F1",
+      "planRef": "§2.2 ws.ts projectsCreateNew",
+      "layer": "server",
+      "title": "Teruskan kind di handler RPC projectsCreateNew",
+      "files": ["apps/server/src/ws.ts"],
+      "steps": [
+        "Di handler WS_METHODS.projectsCreateNew (~baris 3914) input sudah membawa kind (dari T1.04).",
+        "Teruskan kind ke managedFolders.createNamedProject(input).",
+        "Pastikan input type mengikuti ProjectCreateNewInput yang sudah punya kind."
+      ],
+      "acceptance": ["kind sampai ke createNamedProject"],
+      "verify": "vp run --filter t3 typecheck",
+      "dependsOn": ["T1.04", "T1.19"],
+      "status": "pending",
+      "estimateMin": 10,
+      "flags": []
+    },
+    {
+      "id": "T1.21",
+      "phase": "F1",
+      "planRef": "§7 test plan server",
+      "layer": "server",
+      "title": "Test server: kind persist, default code, tolak ubah kind",
+      "files": ["apps/server/src/orchestration-v2/ProjectCommands.test.ts", "apps/server/src/orchestration-v2/ProjectStore.test.ts"],
+      "steps": [
+        "Tambah test di ProjectCommands.test.ts: create dengan kind 'work' -> event membawa kind 'work'; create tanpa kind -> 'code'.",
+        "Tambah test: meta.update mencoba ubah kind -> ditolak.",
+        "Tambah test di ProjectStore test (atau file test store yang ada): kind ter-persist dan terbaca dari shell.",
+        "Ikuti pola test yang sudah ada di file itu; jangan buat file test baru kalau bisa menambah ke yang ada (AGENTS.md 15_testing.md)."
+      ],
+      "acceptance": ["Test kind create/default/reject ditambahkan dan lolos"],
+      "verify": "vp test run apps/server/src/orchestration-v2/ProjectCommands.test.ts",
+      "dependsOn": ["T1.14", "T1.15", "T1.17"],
+      "status": "pending",
+      "estimateMin": 45,
+      "flags": []
+    },
+    {
+      "id": "T1.22",
+      "phase": "F1",
+      "planRef": "§2.2 Guard launch work",
+      "layer": "server",
+      "title": "resolveClientWorkspaceStrategy: paksa root untuk project work",
+      "files": ["apps/server/src/orchestration-v2/ThreadLaunchService.ts"],
+      "steps": [
+        "Di resolveClientWorkspaceStrategy (~baris 1939): baca project.kind.",
+        "Kalau kind === 'work' -> kembalikan {type: 'root'} terlepas dari input strategi.",
+        "Pertahankan perilaku lama untuk non-repo biasa (isNonGitProject)."
+      ],
+      "acceptance": ["Work project selalu resolve ke root"],
+      "verify": "vp run --filter t3 typecheck",
+      "dependsOn": ["T1.14"],
+      "status": "pending",
+      "estimateMin": 20,
+      "flags": []
+    },
+    {
+      "id": "T1.23",
+      "phase": "F1",
+      "planRef": "§2.2 Guard worktree",
+      "layer": "server",
+      "title": "checkWorktreeBase: return awal untuk project work",
+      "files": ["apps/server/src/orchestration-v2/ThreadLaunchService.ts"],
+      "steps": [
+        "Di checkWorktreeBase (~baris 467): sebelum rencanakan worktree, cek project.kind.",
+        "Kalau 'work' -> return tanpa error (tidak ada worktree untuk work project)."
+      ],
+      "acceptance": ["Work project tidak pernah rencanakan worktree"],
+      "verify": "vp run --filter t3 typecheck",
+      "dependsOn": ["T1.14"],
+      "status": "pending",
+      "estimateMin": 15,
+      "flags": []
+    },
+    {
+      "id": "T1.24",
+      "phase": "F1",
+      "planRef": "§2.2 Thread launch input",
+      "layer": "server",
+      "title": "launch: tolak workspaceStrategy non-root untuk project work",
+      "files": ["apps/server/src/orchestration-v2/ThreadLaunchService.ts"],
+      "steps": [
+        "Di awal launch: kalau project.kind === 'work' DAN input.workspaceStrategy.type bukan 'root' -> kembalikan error jelas (mis. ThreadLaunch error yang sudah ada atau invariant error) dengan pesan 'Work projects do not use worktrees'.",
+        "Pastikan error tipenya sudah ada di kontrak error launch; kalau tidak, pakai pola error yang sudah ada di file itu (jangan tambah wire error baru tanpa perlu)."
+      ],
+      "acceptance": ["Launch work dengan strategi worktree -> error jelas; root -> jalan"],
+      "verify": "vp run --filter t3 typecheck",
+      "dependsOn": ["T1.22"],
+      "status": "pending",
+      "estimateMin": 25,
+      "flags": []
+    },
+    {
+      "id": "T1.25",
+      "phase": "F1",
+      "planRef": "§7 test plan ThreadLaunchService",
+      "layer": "server",
+      "title": "Test guards launch: work -> root, tolak worktree",
+      "files": ["apps/server/src/orchestration-v2/ThreadLaunchService.test.ts"],
+      "steps": [
+        "Tambah test: project kind 'work' + strategi worktree -> resolveClientWorkspaceStrategy menghasilkan root (atau launch menolak, sesuai T1.24).",
+        "Tambah test: project kind 'work' + strategi root -> launch jalan.",
+        "Ikuti pola harness test yang sudah ada (lihat isNonGitProject di test baris 2262)."
+      ],
+      "acceptance": ["Test guard work lolos"],
+      "verify": "vp test run apps/server/src/orchestration-v2/ThreadLaunchService.test.ts",
+      "dependsOn": ["T1.22", "T1.23", "T1.24"],
+      "status": "pending",
+      "estimateMin": 45,
+      "flags": []
+    },
+    {
+      "id": "T1.26",
+      "phase": "F1",
+      "planRef": "§2.3 client-runtime",
+      "layer": "client",
+      "title": "Tambah helper isWorkProject di client-runtime",
+      "files": ["packages/client-runtime/src/state/projects.ts"],
+      "steps": [
+        "Tambah export function isWorkProject(project: { kind?: ProjectKind }): boolean -> project.kind === 'work'.",
+        "Ikuti pola isScratchProject (baris 156).",
+        "Import ProjectKind dari @t3tools/contracts."
+      ],
+      "acceptance": ["isWorkProject ter-export dan typecheck client-runtime hijau"],
+      "verify": "vp run --filter @t3tools/client-runtime typecheck",
+      "dependsOn": ["T1.05"],
+      "status": "pending",
+      "estimateMin": 10,
+      "flags": []
+    },
+    {
+      "id": "T1.27",
+      "phase": "F1",
+      "planRef": "§2.3 operations/commands.ts",
+      "layer": "client",
+      "title": "launchThread: paksa workspaceStrategy root untuk project work",
+      "files": ["packages/client-runtime/src/operations/commands.ts"],
+      "steps": [
+        "Di launchThread (~baris 915), sebelum membangun workspaceStrategy: kalau project.kind === 'work' -> paksa {type: 'root'} tanpa branch.",
+        "Ini backup dari guard server (T1.22-T1.24)."
+      ],
+      "acceptance": ["Client work project selalu kirim strategi root"],
+      "verify": "vp run --filter @t3tools/client-runtime typecheck",
+      "dependsOn": ["T1.26"],
+      "status": "pending",
+      "estimateMin": 15,
+      "flags": []
+    },
+    {
+      "id": "T1.28",
+      "phase": "F1",
+      "planRef": "§4 urutan 8",
+      "layer": "client",
+      "title": "Typecheck client-runtime",
+      "files": [],
+      "steps": ["vp run --filter @t3tools/client-runtime typecheck", "Perbaiki sampai hijau."],
+      "acceptance": ["Typecheck client-runtime hijau"],
+      "verify": "vp run --filter @t3tools/client-runtime typecheck",
+      "dependsOn": ["T1.27"],
+      "status": "pending",
+      "estimateMin": 10,
+      "flags": []
+    },
+    {
+      "id": "T1.29",
+      "phase": "F1",
+      "planRef": "§2.3 BranchToolbar.logic",
+      "layer": "web",
+      "title": "offersWorkspaceModes + shouldShowComposerContextStrip: tambah projectKind",
+      "files": ["apps/web/src/components/BranchToolbar.logic.ts"],
+      "steps": [
+        "offersWorkspaceModes (baris 86): tambah input projectKind: ProjectKind | undefined. Kalau 'work' -> return false.",
+        "shouldShowComposerContextStrip (baris 95): work project -> tampil strip HANYA untuk izin runtime (hasActiveProject true, isGitRepo false tetap boleh tampil karena draft hero state), tanpa syarat git.",
+        "Ubah signature minimal; semua pemanggil akan diupdate di T1.31."
+      ],
+      "acceptance": ["work -> offersWorkspaceModes false", "strip tetap tampil untuk work draft"],
+      "verify": "vp test run apps/web/src/components/BranchToolbar.logic.test.ts",
+      "dependsOn": ["T1.26"],
+      "status": "pending",
+      "estimateMin": 25,
+      "flags": []
+    },
+    {
+      "id": "T1.30",
+      "phase": "F1",
+      "planRef": "§2.3 BranchToolbar.tsx",
+      "layer": "web",
+      "title": "BranchToolbar.tsx: terima dan teruskan projectKind",
+      "files": ["apps/web/src/components/BranchToolbar.tsx"],
+      "steps": [
+        "Tambah prop projectKind: ProjectKind | undefined ke BranchToolbar.",
+        "Teruskan ke pemanggilan offersWorkspaceModes dan shouldShowComposerContextStrip.",
+        "Jangan ubah perilaku visual di task ini - hanya wiring prop."
+      ],
+      "acceptance": ["Prop projectKind ada dan diteruskan"],
+      "verify": "vp run --filter @t3tools/web typecheck",
+      "dependsOn": ["T1.29"],
+      "status": "pending",
+      "estimateMin": 20,
+      "flags": []
+    },
+    {
+      "id": "T1.31",
+      "phase": "F1",
+      "planRef": "§2.3 ChatView.tsx",
+      "layer": "web",
+      "title": "ChatView.tsx: hitung workspaceModesOffered + props BranchToolbar dengan kind",
+      "files": ["apps/web/src/components/ChatView.tsx"],
+      "steps": [
+        "Di ~baris 2660 (workspaceModesOffered) sertakan projectKind: work -> false.",
+        "Di pemanggilan BranchToolbar (~baris 4449) teruskan projectKind.",
+        "Pastikan showGitControls/showBranchControls ikut kind (work -> false)."
+      ],
+      "acceptance": ["Work thread: BranchToolbar tanpa kontrol git/branch"],
+      "verify": "vp run --filter @t3tools/web typecheck",
+      "dependsOn": ["T1.30"],
+      "status": "pending",
+      "estimateMin": 25,
+      "flags": []
+    },
+    {
+      "id": "T1.32",
+      "phase": "F1",
+      "planRef": "§2.3 DiffPanel",
+      "layer": "web",
+      "title": "DiffPanel: sembunyikan tab diff + empty state untuk work",
+      "files": ["apps/web/src/components/DiffPanel.tsx"],
+      "steps": [
+        "Untuk thread di project kind 'work': sembunyikan tab/aksi diff dan tampilkan empty state khusus work ('Belum ada dokumen' - copy akan di-i18n di T1.52).",
+        "Pertahankan perilaku non-repo yang ada (baris 424, 1864) untuk project code non-repo."
+      ],
+      "acceptance": ["Work: tidak ada tab diff; ada empty state work", "Code non-repo: tidak berubah"],
+      "verify": "vp run --filter @t3tools/web typecheck",
+      "dependsOn": ["T1.26"],
+      "status": "pending",
+      "estimateMin": 30,
+      "flags": []
+    },
+    {
+      "id": "T1.33",
+      "phase": "F1",
+      "planRef": "§2.3 ThreadWorkspaceDialog",
+      "layer": "web",
+      "title": "ThreadWorkspaceDialog: sembunyikan pilihan worktree untuk work",
+      "files": ["apps/web/src/components/chat/ThreadWorkspaceDialog.tsx"],
+      "steps": [
+        "Kalau project kind 'work': sembunyikan opsi worktree/branch, tampilkan hanya folder project."
+      ],
+      "acceptance": ["Work: dialog tanpa opsi worktree"],
+      "verify": "vp run --filter @t3tools/web typecheck",
+      "dependsOn": ["T1.26"],
+      "status": "pending",
+      "estimateMin": 15,
+      "flags": []
+    },
+    {
+      "id": "T1.34",
+      "phase": "F1",
+      "planRef": "§2.3 ChatView.logic.ts",
+      "layer": "web",
+      "title": "resolveSendEnvMode + resolveBackgroundDraftWorkspaceOptions: work -> local + root",
+      "files": ["apps/web/src/components/ChatView.logic.ts"],
+      "steps": [
+        "resolveSendEnvMode (~baris 774): work project -> selalu 'local'.",
+        "resolveBackgroundDraftWorkspaceOptions (baris 776): work -> envMode 'local', branch null, worktreePath null, startFromOrigin false."
+      ],
+      "acceptance": ["Work draft selalu local + root"],
+      "verify": "vp test run apps/web/src/components/ChatView.logic.test.ts",
+      "dependsOn": ["T1.26"],
+      "status": "pending",
+      "estimateMin": 20,
+      "flags": []
+    },
+    {
+      "id": "T1.35",
+      "phase": "F1",
+      "planRef": "§2.3 create-project flow",
+      "layer": "web",
+      "title": "New project flow: pilihan Code/Work project",
+      "files": ["apps/web/src/hooks/useNewProject.ts", "apps/web/src/components/CommandPalette.tsx", "apps/web/src/components/CommandPaletteAddProject.tsx"],
+      "steps": [
+        "Di flow New project (CommandPalette newProjectFlow ~baris 626 dan pemanggil createNewProject ~baris 2475): tambah pilihan kind 'Code project' (default) vs 'Work project'.",
+        "useNewProject (baris 28): teruskan kind ke input createNew.",
+        "CommandPaletteAddProject: tampilkan pilihan kedua opsi dengan label jelas.",
+        "Copy sederhana; string lengkap masuk i18n di T1.52."
+      ],
+      "acceptance": ["User bisa memilih Code atau Work saat New project", "Default tetap Code"],
+      "verify": "vp run --filter @t3tools/web typecheck",
+      "dependsOn": ["T1.20"],
+      "status": "pending",
+      "estimateMin": 45,
+      "flags": []
+    },
+    {
+      "id": "T1.36",
+      "phase": "F1",
+      "planRef": "§2.3 AddProjectToMachineDialog",
+      "layer": "web",
+      "title": "AddProjectToMachineDialog: pilihan kind saat add folder existing",
+      "files": ["apps/web/src/components/AddProjectToMachineDialog.tsx"],
+      "steps": [
+        "Tambah pilihan kind (Code default / Work) saat menambah folder existing.",
+        "Teruskan kind ke projects.mutate project.create."
+      ],
+      "acceptance": ["Add folder bisa dipilih work"],
+      "verify": "vp run --filter @t3tools/web typecheck",
+      "dependsOn": ["T1.18"],
+      "status": "pending",
+      "estimateMin": 30,
+      "flags": []
+    },
+    {
+      "id": "T1.37",
+      "phase": "F1",
+      "planRef": "§2.3 ProjectSettingsPanel",
+      "layer": "web",
+      "title": "ProjectSettingsPanel: tampilkan kind (read-only)",
+      "files": ["apps/web/src/components/settings/ProjectSettingsPanel.logic.ts"],
+      "steps": [
+        "Tampilkan kind project ('Code'/'Work') sebagai informasi read-only.",
+        "Jangan sediakan UI ubah kind (server menolak - T1.17)."
+      ],
+      "acceptance": ["Kind terlihat di settings, tidak bisa diubah"],
+      "verify": "vp run --filter @t3tools/web typecheck",
+      "dependsOn": ["T1.14"],
+      "status": "pending",
+      "estimateMin": 20,
+      "flags": []
+    },
+    {
+      "id": "T1.38",
+      "phase": "F1",
+      "planRef": "§2.3 Sidebar",
+      "layer": "web",
+      "title": "Sidebar: label/ikon work project",
+      "files": ["apps/web/src/components/Sidebar.tsx", "apps/web/src/components/sidebar/SidebarProjectFolderHeader.tsx"],
+      "steps": [
+        "Beri penanda visual untuk project kind 'work' (ikon folder vs repo, atau label kecil 'Work').",
+        "Gunakan ikon/label yang konsisten; jangan ubah layout coding project."
+      ],
+      "acceptance": ["Work project terlihat berbeda di sidebar"],
+      "verify": "vp run --filter @t3tools/web typecheck",
+      "dependsOn": ["T1.26"],
+      "status": "pending",
+      "estimateMin": 25,
+      "flags": []
+    },
+    {
+      "id": "T1.39",
+      "phase": "F1",
+      "planRef": "§2.3 panel baru WorkspaceFilesPanel",
+      "layer": "web",
+      "title": "Buat component WorkspaceFilesPanel.tsx (list + buka file)",
+      "files": ["apps/web/src/components/work/WorkspaceFilesPanel.tsx"],
+      "steps": [
+        "Buat folder components/work/ dan file WorkspaceFilesPanel.tsx.",
+        "List file project lewat RPC projects.listEntries (atau searchEntries) dengan cwd = project.workspaceRoot.",
+        "Klik file -> buka isinya (read via projects.readFile) di tampilan read-only sederhana.",
+        "Gunakan primitives UI yang ada (components/ui), jangan restyle.",
+        "Copy sederhana; lengkapi i18n di T1.52."
+      ],
+      "acceptance": ["Panel menampilkan daftar file project dan bisa membuka isi file"],
+      "verify": "vp run --filter @t3tools/web typecheck",
+      "dependsOn": ["T1.26"],
+      "status": "pending",
+      "estimateMin": 60,
+      "flags": []
+    },
+    {
+      "id": "T1.40",
+      "phase": "F1",
+      "planRef": "§2.3 ChatRightPanel",
+      "layer": "web",
+      "title": "ChatRightPanel: slot panel untuk work",
+      "files": ["apps/web/src/components/ChatRightPanel.tsx"],
+      "steps": [
+        "Untuk thread di project work: tampilkan WorkspaceFilesPanel sebagai panel default (menggantikan slot diff/PR).",
+        "Pertahankan panel lain untuk coding mode."
+      ],
+      "acceptance": ["Work thread membuka panel file secara default"],
+      "verify": "vp run --filter @t3tools/web typecheck",
+      "dependsOn": ["T1.39"],
+      "status": "pending",
+      "estimateMin": 30,
+      "flags": []
+    },
+    {
+      "id": "T1.41",
+      "phase": "F1",
+      "planRef": "§7 test plan web browser",
+      "layer": "web",
+      "title": "Browser test: work project sembunyikan branch toolbar",
+      "files": ["apps/web/src/components/BranchToolbar.browser.test.tsx"],
+      "steps": [
+        "Tambah test di file browser test BranchToolbar yang ada (atau ChatView.browser.test.tsx kalau lebih cocok):",
+        "Thread di project kind 'work' -> BranchToolbar tidak menampilkan kontrol git/branch.",
+        "Ikuti pola: await using screen = await render(...) (docs/internals/15_testing.md)."
+      ],
+      "acceptance": ["Test browser lolos: work -> tanpa kontrol git"],
+      "verify": "vp test run apps/web/src/components/BranchToolbar.browser.test.tsx",
+      "dependsOn": ["T1.31"],
+      "status": "pending",
+      "estimateMin": 45,
+      "flags": []
+    },
+    {
+      "id": "T1.42",
+      "phase": "F1",
+      "planRef": "§4 urutan 9",
+      "layer": "web",
+      "title": "Typecheck + unit test web",
+      "files": [],
+      "steps": [
+        "vp run --filter @t3tools/web typecheck",
+        "vp test run apps/web/src/components/BranchToolbar.logic.test.ts apps/web/src/components/ChatView.logic.test.ts",
+        "Perbaiki sampai hijau."
+      ],
+      "acceptance": ["Typecheck web hijau", "Unit test web lolos"],
+      "verify": "vp run --filter @t3tools/web typecheck",
+      "dependsOn": ["T1.35", "T1.36", "T1.37", "T1.38", "T1.40", "T1.41"],
+      "status": "pending",
+      "estimateMin": 20,
+      "flags": []
+    },
+    {
+      "id": "T1.43",
+      "phase": "F1",
+      "planRef": "§2.3 mobile nitro newChat",
+      "layer": "mobile",
+      "title": "Mobile Nitro: NewChatProjectScreen kind marker + sort",
+      "files": ["apps/mobile-nitro/src/features/newChat/NewChatProjectScreen.tsx"],
+      "steps": [
+        "Tampilkan penanda kind pada daftar project (work vs code).",
+        "Pastikan work project bisa dipilih sebagai target draft."
+      ],
+      "acceptance": ["Work project terlihat dan bisa dipilih di new chat"],
+      "verify": "vp run --filter @t3tools/mobile-nitro typecheck",
+      "dependsOn": ["T1.26"],
+      "status": "pending",
+      "estimateMin": 30,
+      "flags": []
+    },
+    {
+      "id": "T1.44",
+      "phase": "F1",
+      "planRef": "§2.3 mobile nitro branch screens",
+      "layer": "mobile",
+      "title": "Mobile Nitro: skip layar branch/repo untuk draft work",
+      "files": ["apps/mobile-nitro/src/features/newChat/NewChatBranchScreen.tsx", "apps/mobile-nitro/src/features/newChat/NewChatRepositoriesScreen.tsx"],
+      "steps": [
+        "Kalau draft menunjuk project kind 'work': lewati NewChatBranchScreen dan NewChatRepositoriesScreen, langsung ke compose.",
+        "Ikuti alur navigasi yang ada (newChatContext)."
+      ],
+      "acceptance": ["Draft work tidak melewati layar branch/repo"],
+      "verify": "vp run --filter @t3tools/mobile-nitro typecheck",
+      "dependsOn": ["T1.43"],
+      "status": "pending",
+      "estimateMin": 30,
+      "flags": []
+    },
+    {
+      "id": "T1.45",
+      "phase": "F1",
+      "planRef": "§2.3 mobile nitro NewChatScreen",
+      "layer": "mobile",
+      "title": "Mobile Nitro: NewChatScreen sembunyikan branch UI untuk work",
+      "files": ["apps/mobile-nitro/src/features/newChat/NewChatScreen.tsx"],
+      "steps": [
+        "Di logika isGitRepo/workspaceMode (~baris 144, 290): work -> perlakukan seperti non-git (sembunyikan label branch, tampilkan folder).",
+        "WorkspaceIcon (~baris 103): work -> ikon folder tanpa badge branch."
+      ],
+      "acceptance": ["Work draft: tanpa indikator branch"],
+      "verify": "vp run --filter @t3tools/mobile-nitro typecheck",
+      "dependsOn": ["T1.43"],
+      "status": "pending",
+      "estimateMin": 25,
+      "flags": []
+    },
+    {
+      "id": "T1.46",
+      "phase": "F1",
+      "planRef": "§2.3 mobile nitro AddProject",
+      "layer": "mobile",
+      "title": "Mobile Nitro: pilihan kind di AddProjectScreens",
+      "files": ["apps/mobile-nitro/src/features/projects/AddProjectScreens.tsx", "apps/mobile-nitro/src/features/projects/addProjectStack.tsx"],
+      "steps": [
+        "Tambah langkah/pilihan kind (Code default / Work) di flow add project.",
+        "Teruskan kind ke projects.mutate project.create."
+      ],
+      "acceptance": ["Add project mobile bisa memilih work"],
+      "verify": "vp run --filter @t3tools/mobile-nitro typecheck",
+      "dependsOn": ["T1.18"],
+      "status": "pending",
+      "estimateMin": 35,
+      "flags": []
+    },
+    {
+      "id": "T1.47",
+      "phase": "F1",
+      "planRef": "§4 urutan 10",
+      "layer": "mobile",
+      "title": "Typecheck mobile-nitro",
+      "files": [],
+      "steps": ["vp run --filter @t3tools/mobile-nitro typecheck", "Perbaiki sampai hijau."],
+      "acceptance": ["Typecheck mobile-nitro hijau"],
+      "verify": "vp run --filter @t3tools/mobile-nitro typecheck",
+      "dependsOn": ["T1.44", "T1.45", "T1.46"],
+      "status": "pending",
+      "estimateMin": 10,
+      "flags": []
+    },
+    {
+      "id": "T1.48",
+      "phase": "F1",
+      "planRef": "§2.3 mobile RN projects/threads",
+      "layer": "mobile",
+      "title": "Mobile RN: gate worktree/branch dengan kind di projects & threads",
+      "files": ["apps/mobile/src/features/projects", "apps/mobile/src/features/threads"],
+      "steps": [
+        "Cari pemakaian isGitRepo/worktree/branch di features/projects dan features/threads.",
+        "Project kind 'work' -> sembunyikan pilihan worktree/branch (perlakukan seperti non-git).",
+        "Gunakan helper isWorkProject dari client-runtime."
+      ],
+      "acceptance": ["Work: tanpa pilihan worktree/branch di mobile RN"],
+      "verify": "vp run --filter @t3tools/mobile typecheck",
+      "dependsOn": ["T1.26"],
+      "status": "pending",
+      "estimateMin": 40,
+      "flags": []
+    },
+    {
+      "id": "T1.49",
+      "phase": "F1",
+      "planRef": "§2.3 mobile RN diffs",
+      "layer": "mobile",
+      "title": "Mobile RN: sembunyikan diff untuk work",
+      "files": ["apps/mobile/src/features/diffs"],
+      "steps": [
+        "Thread work -> sembunyikan akses panel diff (ikuti gate non-git yang sudah ada bila ada)."
+      ],
+      "acceptance": ["Work: tidak ada akses diff di mobile RN"],
+      "verify": "vp run --filter @t3tools/mobile typecheck",
+      "dependsOn": ["T1.26"],
+      "status": "pending",
+      "estimateMin": 25,
+      "flags": []
+    },
+    {
+      "id": "T1.50",
+      "phase": "F1",
+      "planRef": "§4 urutan 10",
+      "layer": "mobile",
+      "title": "Typecheck mobile RN",
+      "files": [],
+      "steps": ["vp run --filter @t3tools/mobile typecheck", "Perbaiki sampai hijau."],
+      "acceptance": ["Typecheck mobile hijau"],
+      "verify": "vp run --filter @t3tools/mobile typecheck",
+      "dependsOn": ["T1.48", "T1.49"],
+      "status": "pending",
+      "estimateMin": 10,
+      "flags": []
+    },
+    {
+      "id": "T1.51",
+      "phase": "F1",
+      "planRef": "§2.4 i18n",
+      "layer": "i18n",
+      "title": "Generate i18n untuk web dan mobile",
+      "files": ["apps/web/src/i18n/translations/en.json", "apps/mobile/src/i18n/translations"],
+      "steps": [
+        "vp run --filter @t3tools/web i18n:generate",
+        "vp run --filter @t3tools/mobile i18n:generate",
+        "Cek file en.json bertambah key baru dari copy work mode.",
+        "Terjemahkan key baru di locale lain bila alur repo menuntut (lihat docs/internals/14_i18n.md) - minimal jangan biarkan check gagal."
+      ],
+      "acceptance": ["Key baru muncul di en.json", "Tidak ada key hilang"],
+      "verify": "vp run i18n:check",
+      "dependsOn": ["T1.32", "T1.35", "T1.39"],
+      "status": "pending",
+      "estimateMin": 30,
+      "flags": []
+    },
+    {
+      "id": "T1.52",
+      "phase": "F1",
+      "planRef": "§2.4 i18n check",
+      "layer": "i18n",
+      "title": "Jalankan i18n:check sampai hijau",
+      "files": [],
+      "steps": [
+        "vp run i18n:check",
+        "Kalau gagal karena key belum diterjemahkan -> terjemahkan atau ikuti instruksi script."
+      ],
+      "acceptance": ["i18n:check hijau"],
+      "verify": "vp run i18n:check",
+      "dependsOn": ["T1.51"],
+      "status": "pending",
+      "estimateMin": 20,
+      "flags": []
+    },
+    {
+      "id": "T1.53",
+      "phase": "F1",
+      "planRef": "§2.4 docs",
+      "layer": "docs",
+      "title": "Tulis docs/user/work-mode.md",
+      "files": ["docs/user/work-mode.md"],
+      "steps": [
+        "Tulis guide user: apa work project, cara membuat (New project -> Work project), apa yang beda (tanpa branch/worktree/PR/diff; ada panel file), contoh penggunaan (riset, dokumen, rencana).",
+        "Gaya: docs/user, tanpa detail implementasi, voice produk yang sudah ada.",
+        "Frontmatter slug mengikuti pola file docs/user lain."
+      ],
+      "acceptance": ["work-mode.md ada dan lengkap"],
+      "verify": "test -f docs/user/work-mode.md",
+      "dependsOn": [],
+      "status": "pending",
+      "estimateMin": 40,
+      "flags": []
+    },
+    {
+      "id": "T1.54",
+      "phase": "F1",
+      "planRef": "§2.4 docs index",
+      "layer": "docs",
+      "title": "Tambah index link + cek akurasi docs terkait",
+      "files": ["docs/user/README.md", "docs/user/thread-sidebar.md", "docs/user/diffs.md"],
+      "steps": [
+        "Tambah entri work-mode.md di Documentation index docs/user/README.md.",
+        "Cek docs/user/thread-sidebar.md dan diffs.md: kalau ada kalimat yang jadi tidak akurat setelah work mode, perbaiki (bukan tambah - tulis ulang yang terpengaruh)."
+      ],
+      "acceptance": ["Index punya link work-mode", "Docs terkait akurat"],
+      "verify": "grep -q 'work-mode.md' docs/user/README.md",
+      "dependsOn": ["T1.53"],
+      "status": "pending",
+      "estimateMin": 25,
+      "flags": []
+    },
+    {
+      "id": "T1.55",
+      "phase": "F1",
+      "planRef": "§4 urutan 11",
+      "layer": "verify",
+      "title": "Jalankan vp run check:changed",
+      "files": [],
+      "steps": [
+        "vp run check:changed",
+        "Perbaiki setiap gagal; ulangi sampai hijau.",
+        "JANGAN ganti dengan repo-wide vp check."
+      ],
+      "acceptance": ["check:changed hijau"],
+      "verify": "vp run check:changed",
+      "dependsOn": ["T1.21", "T1.25", "T1.28", "T1.42", "T1.47", "T1.50", "T1.52", "T1.54"],
+      "status": "pending",
+      "estimateMin": 60,
+      "flags": []
+    },
+    {
+      "id": "T1.56",
+      "phase": "F1",
+      "planRef": "§4 DoD / AGENTS.md verifying",
+      "layer": "verify",
+      "title": "Integrated pass web: test-t3-app (alur work project end-to-end)",
+      "files": [],
+      "steps": [
+        "Jalankan test-t3-app.",
+        "Sebagai user: buat Work project -> thread -> kirim pesan -> buka panel file -> pastikan TIDAK ada kontrol branch/PR/diff.",
+        "Lalu buat Coding project -> pastikan perilaku lama utuh.",
+        "Perbaiki apa pun yang kasar (layout, hierarki, ergonomi) sampai puas."
+      ],
+      "acceptance": ["Alur work jalan penuh di client nyata", "Coding mode tidak berubah"],
+      "verify": "manual: lampirkan catatan hasil pass di .plan/findings-phase1.md",
+      "dependsOn": ["T1.55"],
+      "status": "pending",
+      "estimateMin": 90,
+      "flags": ["runtime"]
+    },
+    {
+      "id": "T1.57",
+      "phase": "F1",
+      "planRef": "§4 urutan 11 (mobile)",
+      "layer": "verify",
+      "title": "Integrated pass mobile: test-t3-mobile (bila mobile berubah)",
+      "files": [],
+      "steps": [
+        "vp run mobile:install <ios|android> [device-id] dulu bila perlu (lihat AGENTS.md).",
+        "Jalankan test-t3-mobile; jalan alur new chat -> pilih work project -> pastikan tanpa layar branch."
+      ],
+      "acceptance": ["Alur work jalan di mobile"],
+      "verify": "manual: catatan hasil di .plan/findings-phase1.md",
+      "dependsOn": ["T1.55"],
+      "status": "pending",
+      "estimateMin": 60,
+      "flags": ["runtime"]
+    },
+    {
+      "id": "T2.01",
+      "phase": "F2",
+      "planRef": "§4/Fase 2 konvensi docs/",
+      "layer": "server",
+      "title": "Konvensi folder docs/ di scaffold work project",
+      "files": ["apps/server/src/project/ManagedProjectFolders.ts"],
+      "steps": [
+        "Di jalur create kind 'work' (dari T1.19): buat docs/README.md yang menjelaskan konvensi (semua dokumen kerja = file markdown di docs/).",
+        "Tidak ada tabel DB baru untuk dokumen."
+      ],
+      "acceptance": ["Work project baru punya docs/README.md"],
+      "verify": "vp run --filter t3 typecheck",
+      "dependsOn": ["T1.19"],
+      "status": "pending",
+      "estimateMin": 20,
+      "flags": []
+    },
+    {
+      "id": "T2.02",
+      "phase": "F2",
+      "planRef": "§4/Fase 2 panel Dokumen",
+      "layer": "web",
+      "title": "DocumentsPanel: list dokumen via projects.searchEntries",
+      "files": ["apps/web/src/components/work/DocumentsPanel.tsx"],
+      "steps": [
+        "List file .md di folder docs/ project lewat RPC projects.searchEntries (kind file, cwd workspaceRoot, filter .md).",
+        "Tampilkan judul (dari filename atau heading pertama).",
+        "Klik -> buka editor (T2.03)."
+      ],
+      "acceptance": ["Daftar dokumen tampil dan bisa diklik"],
+      "verify": "vp run --filter @t3tools/web typecheck",
+      "dependsOn": ["T1.40"],
+      "status": "pending",
+      "estimateMin": 60,
+      "flags": []
+    },
+    {
+      "id": "T2.03",
+      "phase": "F2",
+      "planRef": "§4/Fase 2 editor",
+      "layer": "web",
+      "title": "Editor markdown dengan guard overwrite",
+      "files": ["apps/web/src/components/work/DocumentEditor.tsx"],
+      "steps": [
+        "Baca file via projects.readFile, edit sebagai teks, simpan via projects.writeFile.",
+        "Guard overwrite: sebelum simpan, baca ulangan; kalau berubah sejak dibuka, minta konfirmasi (pola guard yang ada di repo).",
+        "Buat dokumen baru: tulis file .md kosong di docs/."
+      ],
+      "acceptance": ["Bisa buat/edit/simpan dokumen dengan guard"],
+      "verify": "vp run --filter @t3tools/web typecheck",
+      "dependsOn": ["T2.02"],
+      "status": "pending",
+      "estimateMin": 90,
+      "flags": []
+    },
+    {
+      "id": "T2.04",
+      "phase": "F2",
+      "planRef": "§4/Fase 2 checklist",
+      "layer": "web",
+      "title": "Checklist parser docs/tasks.md ([ ]/[x])",
+      "files": ["apps/web/src/components/work/tasks.md.ts"],
+      "steps": [
+        "Parser murni: parse baris '- [ ]' / '- [x]' jadi item {text, done}.",
+        "Serialize balik ke markdown saat checkbox dipilih (tulis via projects.writeFile).",
+        "Unit test untuk parser (round-trip)."
+      ],
+      "acceptance": ["Parser round-trip lolos test"],
+      "verify": "vp test run apps/web/src/components/work/tasks.md.test.ts",
+      "dependsOn": ["T2.03"],
+      "status": "pending",
+      "estimateMin": 45,
+      "flags": []
+    },
+    {
+      "id": "T2.05",
+      "phase": "F2",
+      "planRef": "§4/Fase 2 versioning",
+      "layer": "server",
+      "title": "Migration tabel artifact snapshots",
+      "files": ["apps/server/src/persistence/Migrations/135_WorkArtifactSnapshots.ts", "apps/server/src/persistence/Migrations.ts"],
+      "steps": [
+        "Tabel: id, project_id, thread_id, path, content (TEXT), created_at - atau bentuk minimum yang menampung snapshot dokumen per turn.",
+        "Daftarkan ke manifest (nomor ikut head saat itu).",
+        "Ikuti pola migration yang ada (idempotent)."
+      ],
+      "acceptance": ["Migration ada + terdaftar + typecheck hijau"],
+      "verify": "vp run --filter t3 typecheck",
+      "dependsOn": [],
+      "status": "pending",
+      "estimateMin": 30,
+      "flags": []
+    },
+    {
+      "id": "T2.06",
+      "phase": "F2",
+      "planRef": "§4/Fase 2 versioning",
+      "layer": "server",
+      "title": "Snapshot service: capture dokumen per turn",
+      "files": ["apps/server/src/orchestration-v2/WorkArtifactSnapshotService.ts"],
+      "steps": [
+        "Service Effect (Effect.fn('Service.operation')): setelah run selesai di work project, simpan isi docs/*.md ke tabel snapshot.",
+        "Hook lewat pola outbox/effect worker yang ada - JANGAN I/O di command decision (01_architecture.md).",
+        "Batas jumlah snapshot per project (mis. 50, prune terlama)."
+      ],
+      "acceptance": ["Snapshot terbuat setelah turn", "prune jalan"],
+      "verify": "vp run --filter t3 typecheck",
+      "dependsOn": ["T2.05"],
+      "status": "pending",
+      "estimateMin": 90,
+      "flags": []
+    },
+    {
+      "id": "T2.07",
+      "phase": "F2",
+      "planRef": "§4/Fase 2 restore",
+      "layer": "web",
+      "title": "UI history/restore dokumen",
+      "files": ["apps/web/src/components/work/DocumentHistory.tsx"],
+      "steps": [
+        "List snapshot per dokumen (timestamp), aksi restore -> tulis ulang isi lama ke file (konfirmasi dulu).",
+        "RPC baru hanya bila perlu; kalau bisa lewat projects.readFile/writeFile + RPC list snapshot kecil, itu lebih disukai - ikuti pola RPC yang ada."
+      ],
+      "acceptance": ["Bisa melihat history dan restore"],
+      "verify": "vp run --filter @t3tools/web typecheck",
+      "dependsOn": ["T2.06"],
+      "status": "pending",
+      "estimateMin": 90,
+      "flags": []
+    },
+    {
+      "id": "T2.08",
+      "phase": "F2",
+      "planRef": "§4/Fase 2 tests",
+      "layer": "server",
+      "title": "Test snapshot/restore + migration",
+      "files": ["apps/server/src/orchestration-v2/WorkArtifactSnapshotService.test.ts"],
+      "steps": [
+        "Test: capture menyimpan isi dokumen; restore mengembalikan isi; prune membatasi jumlah.",
+        "Test migration: tabel ada + default benar.",
+        "Ikuti pola test service yang ada (tanpa sleep/polling - 15_testing.md)."
+      ],
+      "acceptance": ["Test snapshot lolos"],
+      "verify": "vp test run apps/server/src/orchestration-v2/WorkArtifactSnapshotService.test.ts",
+      "dependsOn": ["T2.06"],
+      "status": "pending",
+      "estimateMin": 60,
+      "flags": []
+    },
+    {
+      "id": "T2.09",
+      "phase": "F2",
+      "planRef": "§4/Fase 2 tests",
+      "layer": "web",
+      "title": "Browser test editor dokumen",
+      "files": ["apps/web/src/components/work/DocumentEditor.browser.test.tsx"],
+      "steps": [
+        "Test: buka dokumen -> edit -> simpan; guard overwrite memicu konfirmasi saat file berubah.",
+        "Pola await using screen = await render(...)."
+      ],
+      "acceptance": ["Browser test editor lolos"],
+      "verify": "vp test run apps/web/src/components/work/DocumentEditor.browser.test.tsx",
+      "dependsOn": ["T2.03"],
+      "status": "pending",
+      "estimateMin": 45,
+      "flags": []
+    },
+    {
+      "id": "T2.10",
+      "phase": "F2",
+      "planRef": "§4/Fase 2 evals",
+      "layer": "evals",
+      "title": "Jalankan evals/mcp-tool-use (agent bisa edit dokumen)",
+      "files": [],
+      "steps": [
+        "Baca evals/README.md dulu.",
+        "Jalankan eval mcp-tool-use (butuh API key di .env root; jangan print key).",
+        "Kalau ada regresi terkait perubahan tool/deskripsi -> perbaiki teks tool, bukan test."
+      ],
+      "acceptance": ["Eval jalan; hasil dicatat di .plan/findings-phase2.md"],
+      "verify": "test -s .plan/findings-phase2.md",
+      "dependsOn": ["T2.03"],
+      "status": "pending",
+      "estimateMin": 60,
+      "flags": ["apiKey"]
+    },
+    {
+      "id": "T3.01",
+      "phase": "F3",
+      "planRef": "§4/Fase 3 research tools",
+      "layer": "server",
+      "title": "Investigasi tool web research yang sudah ada via MCP",
+      "files": ["apps/server/src/mcp"],
+      "steps": [
+        "Telusuri apps/server/src/mcp/toolkits/* untuk tool search/fetch yang sudah ada (browser, fetch, dsb).",
+        "Tulis temuan: apa yang sudah ada, apa yang kurang untuk work mode - di .plan/findings-phase3.md."
+      ],
+      "acceptance": ["Temuan tool tertulis"],
+      "verify": "test -s .plan/findings-phase3.md",
+      "dependsOn": [],
+      "status": "pending",
+      "estimateMin": 45,
+      "flags": []
+    },
+    {
+      "id": "T3.02",
+      "phase": "F3",
+      "planRef": "§4/Fase 3 research tools",
+      "layer": "server",
+      "title": "Tambah tool research bila kurang (service method, bukan inline)",
+      "files": ["apps/server/src/mcp/toolkits"],
+      "steps": [
+        "Hanya bila T3.01 menunjukkan kurang: tambah service method Effect (Effect.fn) lalu expose sebagai MCP tool.",
+        "Ikuti AGENTS.md §Agents: capability user = service method reachable dari MCP + scheduled tasks.",
+        "Update evals bila deskripsi tool berubah (lihat evals/README.md)."
+      ],
+      "acceptance": ["Tool tersedia via MCP + deskripsi teruji eval"],
+      "verify": "vp run --filter t3 typecheck",
+      "dependsOn": ["T3.01"],
+      "status": "pending",
+      "estimateMin": 120,
+      "flags": []
+    },
+    {
+      "id": "T3.03",
+      "phase": "F3",
+      "planRef": "§3 D4 persona",
+      "layer": "server",
+      "title": "Field persona/template di project settings",
+      "files": ["packages/contracts/src/project.ts", "apps/server/src/project/ProjectService.ts"],
+      "steps": [
+        "Tambah field optional persona (enum: default/research/writer/planner) ke ProjectCreatePayload/UpdatePayload + shell + wire policy (ikuti pola T1.01-T1.07 persis, termasuk test eksakivitas).",
+        "Simpan + terapkan sebagai prompt awal thread di work project (baca pola thread rules/project settings yang ada - resolveProjectSettings)."
+      ],
+      "acceptance": ["Persona ter-set dan memengaruhi prompt thread work"],
+      "verify": "vp test run packages/contracts/src/orchestrationV2ShellWire.test.ts",
+      "dependsOn": ["T1.07"],
+      "status": "pending",
+      "estimateMin": 120,
+      "flags": []
+    },
+    {
+      "id": "T3.04",
+      "phase": "F3",
+      "planRef": "§4/Fase 3 scheduled tasks",
+      "layer": "web",
+      "title": "Scheduled tasks UI jalan untuk work project",
+      "files": ["apps/web/src/components/settings/ScheduledTasksSettings.tsx", "apps/web/src/components/settings/scheduledTasksSettings.logic.ts"],
+      "steps": [
+        "Pastikan scheduled task bisa dibuat pada work project (service sudah pakai isNonGitProject - ScheduledTaskService.ts:539).",
+        "Sembunyikan opsi yang butuh git (worktree, branch) untuk target work."
+      ],
+      "acceptance": ["Buat scheduled task pada work project jalan"],
+      "verify": "vp run --filter @t3tools/web typecheck",
+      "dependsOn": ["T1.55"],
+      "status": "pending",
+      "estimateMin": 60,
+      "flags": []
+    },
+    {
+      "id": "T3.05",
+      "phase": "F3",
+      "planRef": "§4/Fase 3 evals",
+      "layer": "evals",
+      "title": "Jalankan evals mcp-tool-use + thread-titles",
+      "files": [],
+      "steps": [
+        "Baca evals/README.md; jalankan keduanya dengan --out runs/<nama>.",
+        "Pastikan thread titles menyebut subjek kerja (bukan 'repo') untuk thread work.",
+        "Catat hasil di .plan/findings-phase3.md."
+      ],
+      "acceptance": ["Kedua eval jalan tanpa regres"],
+      "verify": "grep -q 'thread-titles' .plan/findings-phase3.md",
+      "dependsOn": ["T3.03"],
+      "status": "pending",
+      "estimateMin": 90,
+      "flags": ["apiKey"]
+    },
+    {
+      "id": "T4.01",
+      "phase": "F4",
+      "planRef": "§4/Fase 4 guest link",
+      "layer": "server",
+      "title": "Guest link untuk artefak dokumen",
+      "files": ["apps/server/src/guest"],
+      "steps": [
+        "Reuse mekanisme guestShare yang ada; izinkan baca dokumen work project lewat share (tanpa edit).",
+        "Cek auth scope di packages/contracts/src/clientRpcPermissions.ts dan guestShare.ts."
+      ],
+      "acceptance": ["Share link menampilkan dokumen work (read-only)"],
+      "verify": "vp run --filter t3 typecheck",
+      "dependsOn": ["T2.03"],
+      "status": "pending",
+      "estimateMin": 120,
+      "flags": []
+    },
+    {
+      "id": "T4.02",
+      "phase": "F4",
+      "planRef": "§4/Fase 4 komentar",
+      "layer": "web",
+      "title": "Komentar pada dokumen (opsional - hanya bila diminta)",
+      "files": [],
+      "steps": [
+        "TASK INI TERTAHAN: jangan dikerjakan kecuali user minta secara eksplisit.",
+        "Rancang dulu di .plan/ sebelum implementasi."
+      ],
+      "acceptance": ["Keputusan user tercatat sebelum eksekusi"],
+      "verify": "echo 'blocked: menunggu permintaan user'",
+      "dependsOn": ["T4.01"],
+      "status": "blocked",
+      "estimateMin": 120,
+      "flags": ["manual"]
+    }
+  ]
+}
