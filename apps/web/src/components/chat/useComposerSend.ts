@@ -1615,6 +1615,7 @@ export function useComposerSend(input: ComposerSendInput) {
                       interactionMode: DEFAULT_INTERACTION_MODE,
                       branch: activeThreadBranch,
                       worktreePath: activeThread.worktreePath,
+                      projectKind: activeProject.kind,
                       createdAt: activeThread.createdAt,
                       ...(sendGroup ? { group: sendGroup } : {}),
                     },
@@ -1684,6 +1685,7 @@ export function useComposerSend(input: ComposerSendInput) {
                 envMode: sendEnvMode,
                 branch: activeThreadBranch,
                 startFromOrigin,
+                projectKind: activeProject.kind,
               }),
             ),
           );

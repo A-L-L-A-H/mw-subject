@@ -774,12 +774,17 @@ export function resolveBackgroundDraftWorkspaceOptions(input: {
   envMode: DraftThreadEnvMode;
   branch: string | null;
   startFromOrigin: boolean;
+  /** Work projects are plain folders: the next draft stays local in the project root. */
+  projectKind?: "code" | "work";
 }): {
   envMode: DraftThreadEnvMode;
   branch: string | null;
   worktreePath: null;
   startFromOrigin: boolean;
 } {
+  if (input.projectKind === "work") {
+    return { envMode: "local", branch: null, worktreePath: null, startFromOrigin: false };
+  }
   return {
     envMode: input.envMode,
     branch: input.branch,

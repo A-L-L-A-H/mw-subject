@@ -9,6 +9,7 @@ import {
   PROJECT_SCOPED_SERVER_SETTING_KEYS,
   type ProjectFileBackedSettingKey,
   type ProjectId,
+  type ProjectKind,
   type ProjectScopedServerSettingKey,
   type ProjectSettingsOverrides,
   resolveProjectProviderInstanceEnabled,
@@ -273,7 +274,10 @@ export function resolveSendEnvMode(input: {
   readonly requestedEnvMode: ThreadEnvMode;
   readonly isGitRepo: boolean;
   readonly tracksGitRepositories?: boolean;
+  /** Work projects are plain folders and always send locally. */
+  readonly projectKind?: ProjectKind;
 }): ThreadEnvMode {
+  if (input.projectKind === "work") return "local";
   return input.isGitRepo || input.tracksGitRepositories === true ? input.requestedEnvMode : "local";
 }
 
