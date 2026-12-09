@@ -1212,9 +1212,10 @@
       "dependsOn": [
         "T1.18"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 30,
-      "flags": []
+      "flags": [],
+      "note": "Kind sumber diteruskan lewat ProjectCloneStartInput -> clone di machine tujuan tetap work; dialog tidak menambah picker (kind diwarisi dari project sumber)."
     },
     {
       "id": "T1.37",

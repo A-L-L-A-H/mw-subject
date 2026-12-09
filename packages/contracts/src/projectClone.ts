@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { IsoDateTime, NonNegativeInt, ProjectId, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { ProjectKind } from "./project.ts";
 import {
   SourceControlCloneProtocol,
   SourceControlProviderKind,
@@ -49,6 +50,7 @@ export type ProjectCloneListEvent = typeof ProjectCloneListEvent.Type;
 export const ProjectCloneStartInput = Schema.Struct({
   projectId: ProjectId,
   title: TrimmedNonEmptyString,
+  kind: Schema.optional(ProjectKind),
   createdAt: IsoDateTime,
   provider: Schema.optional(SourceControlProviderKind),
   repository: Schema.optional(TrimmedNonEmptyString),

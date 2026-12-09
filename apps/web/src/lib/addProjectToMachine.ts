@@ -9,6 +9,7 @@ import type {
   EnvironmentId,
   ProjectCloneSnapshot,
   ProjectId,
+  ProjectKind,
   ScopedProjectRef,
 } from "@t3tools/contracts";
 import { msg, plural, part, type Msg } from "gt-react";
@@ -54,6 +55,8 @@ export interface AddProjectToMachineInput {
   readonly target: { readonly environmentId: EnvironmentId; readonly label: string };
   readonly projectId: ProjectId;
   readonly title: string;
+  /** Preserved from the source project so the copy keeps its kind on the target machine. */
+  readonly kind?: ProjectKind;
   readonly remoteUrl: string;
   readonly destinationPath: string;
   readonly files: ReadonlyArray<string>;
@@ -172,6 +175,7 @@ export async function addProjectToMachine(
       input: {
         projectId: input.projectId,
         title: input.title,
+        ...(input.kind === undefined ? {} : { kind: input.kind }),
         createdAt: new Date().toISOString(),
         remoteUrl: input.remoteUrl,
         destinationPath: input.destinationPath,

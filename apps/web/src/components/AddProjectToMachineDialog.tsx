@@ -249,6 +249,7 @@ function AddProjectToMachineDialog({ request }: { request: AddProjectToMachineRe
           target: { environmentId: target.environmentId, label: target.label },
           projectId: requestedId,
           title: project.title,
+          kind: project.kind,
           remoteUrl,
           destinationPath: destinationPath.trim(),
           files: [...selectedFiles.keys()],
