@@ -27,9 +27,6 @@ it("hides Git and branch controls for a work project", async () => {
         startFromOrigin={false}
         onStartFromOriginChange={() => undefined}
         envLocked={false}
-        onUsePreviousWorktree={() => undefined}
-        addTargets={[]}
-        onAddToMachine={() => undefined}
       />
     </RegistryContext.Provider>,
   );

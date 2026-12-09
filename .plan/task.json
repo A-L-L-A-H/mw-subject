@@ -1368,9 +1368,10 @@
         "T1.40",
         "T1.41"
       ],
-      "status": "pending",
+      "status": "done",
       "estimateMin": 20,
-      "flags": []
+      "flags": [],
+      "note": "Web typecheck hijau; unit test BranchToolbar+ChatView 58 lolos; browser test work project tetap hijau setelah perbaikan props."
     },
     {
       "id": "T1.43",
