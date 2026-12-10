@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0.0",
+  "name": "mw-subject",
+  "role": "application",
+  "managed": true,
+  "branch": "main",
+  "github": "A-L-L-A-H/mw-subject",
+  "domains": [],
+  "composeFile": null,
+  "consumer": false,
+  "stack": [],
+  "gates": {
+    "contract": true,
+    "lint": true,
+    "format": true,
+    "test": true
+  },
+  "generatedBy": "tools/sync-repo-contracts.mjs",
+  "generatedAt": "2026-12-09T21:56:14.207Z"
+}
